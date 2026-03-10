@@ -22,6 +22,7 @@ class Board:
     timer: DriverDouble = DriverDouble(None, None)
     i2c: DriverDouble = DriverDouble(None, None)
     blk: DriverDouble = DriverDouble(None, None)
+    tmu: DriverDouble = DriverDouble(None, None)
     partition: int = 0
     baud_rate: int | None = None
 
@@ -49,8 +50,10 @@ BOARDS: list[Board] = [
         serial=DriverDouble(
             "fsl,imx8mm-uart", "soc@0/bus@30800000/spba-bus@30800000/serial@30890000"
         ),
-        timer=DriverDouble("fsl,imx8mm-gpt", "soc@0/bus@30000000/timer@302d0000"),
-        ethernet=DriverDouble("fsl,imx8mq-fec", "soc@0/bus@30800000/ethernet@30be0000"),
+        timer=DriverDouble(
+            "fsl,imx8mm-gpt", "soc@0/bus@30000000/timer@302d0000"),
+        ethernet=DriverDouble(
+            "fsl,imx8mq-fec", "soc@0/bus@30800000/ethernet@30be0000"),
     ),
     Board(
         name="imx8mp_evk",
@@ -59,7 +62,8 @@ BOARDS: list[Board] = [
         serial=DriverDouble(
             "fsl,imx8mp-uart", "soc@0/bus@30800000/spba-bus@30800000/serial@30890000"
         ),
-        timer=DriverDouble("fsl,imx8mp-gpt", "soc@0/bus@30000000/timer@302d0000"),
+        timer=DriverDouble(
+            "fsl,imx8mp-gpt", "soc@0/bus@30000000/timer@302d0000"),
         ethernet=DriverDouble(
             "nxp,imx8mp-dwmac-eqos", "soc@0/bus@30800000/ethernet@30bf0000"
         ),
@@ -68,8 +72,10 @@ BOARDS: list[Board] = [
         name="imx8mp_iotgate",
         arch=aarch64,
         paddr_top=0x70000000,
-        serial=DriverDouble("fsl,imx8mp-uart", "soc@0/bus@30800000/serial@30890000"),
-        timer=DriverDouble("fsl,imx8mp-gpt", "soc@0/bus@30000000/timer@302d0000"),
+        serial=DriverDouble("fsl,imx8mp-uart",
+                            "soc@0/bus@30800000/serial@30890000"),
+        timer=DriverDouble(
+            "fsl,imx8mp-gpt", "soc@0/bus@30000000/timer@302d0000"),
         ethernet=DriverDouble(
             "nxp,imx8mp-dwmac-eqos", "soc@0/bus@30800000/ethernet@30bf0000"
         ),
@@ -78,9 +84,12 @@ BOARDS: list[Board] = [
         name="imx8mq_evk",
         arch=aarch64,
         paddr_top=0x70000000,
-        serial=DriverDouble("fsl,imx8mq-uart", "soc@0/bus@30800000/serial@30860000"),
-        timer=DriverDouble("fsl,imx8mq-gpt", "soc@0/bus@30000000/timer@302d0000"),
-        ethernet=DriverDouble("fsl,imx8mq-fec", "soc@0/bus@30800000/ethernet@30be0000"),
+        serial=DriverDouble("fsl,imx8mq-uart",
+                            "soc@0/bus@30800000/serial@30860000"),
+        timer=DriverDouble(
+            "fsl,imx8mq-gpt", "soc@0/bus@30000000/timer@302d0000"),
+        ethernet=DriverDouble(
+            "fsl,imx8mq-fec", "soc@0/bus@30800000/ethernet@30be0000"),
     ),
     Board(
         name="kria_k26",
@@ -94,30 +103,42 @@ BOARDS: list[Board] = [
         name="maaxboard",
         arch=aarch64,
         paddr_top=0x70000000,
-        serial=DriverDouble("fsl,imx8mq-uart", "soc@0/bus@30800000/serial@30860000"),
-        timer=DriverDouble("fsl,imx8mq-gpt", "soc@0/bus@30000000/timer@302d0000"),
-        blk=DriverDouble("fsl,imx8mq-usdhc", "soc@0/bus@30800000/mmc@30b40000"),
-        ethernet=DriverDouble("fsl,imx8mq-fec", "soc@0/bus@30800000/ethernet@30be0000"),
+        serial=DriverDouble("fsl,imx8mq-uart",
+                            "soc@0/bus@30800000/serial@30860000"),
+        timer=DriverDouble(
+            "fsl,imx8mq-gpt", "soc@0/bus@30000000/timer@302d0000"),
+        blk=DriverDouble("fsl,imx8mq-usdhc",
+                         "soc@0/bus@30800000/mmc@30b40000"),
+        ethernet=DriverDouble(
+            "fsl,imx8mq-fec", "soc@0/bus@30800000/ethernet@30be0000"),
         i2c=DriverDouble("fsl,imx8mq-i2c", "soc@0/bus@30800000/i2c@30a20000"),
+        tmu=DriverDouble("fsl,imx8mq-tmu", "soc@0/bus@30000000/tmu@30260000"),
         partition=2,
     ),
     Board(
         name="odroidc2",
         arch=aarch64,
         paddr_top=0x60000000,
-        serial=DriverDouble("amlogic,meson-gx-uart", "soc/bus@c8100000/serial@4c0"),
-        timer=DriverDouble("amlogic,meson-gxbb-wdt", "soc/bus@c1100000/watchdog@98d0"),
-        ethernet=DriverDouble("amlogic,meson-gxbb-dwmac", "soc/ethernet@c9410000"),
+        serial=DriverDouble("amlogic,meson-gx-uart",
+                            "soc/bus@c8100000/serial@4c0"),
+        timer=DriverDouble("amlogic,meson-gxbb-wdt",
+                           "soc/bus@c1100000/watchdog@98d0"),
+        ethernet=DriverDouble("amlogic,meson-gxbb-dwmac",
+                              "soc/ethernet@c9410000"),
         baud_rate=115200,
     ),
     Board(
         name="odroidc4",
         arch=aarch64,
         paddr_top=0x60000000,
-        i2c=DriverDouble("amlogic,meson-axg-i2c", "soc/bus@ffd00000/i2c@1d000"),
-        serial=DriverDouble("amlogic,meson-gx-uart", "soc/bus@ff800000/serial@3000"),
-        timer=DriverDouble("amlogic,meson-gxbb-wdt", "soc/bus@ffd00000/watchdog@f0d0"),
-        ethernet=DriverDouble("amlogic,meson-g12a-dwmac", "soc/ethernet@ff3f0000"),
+        i2c=DriverDouble("amlogic,meson-axg-i2c",
+                         "soc/bus@ffd00000/i2c@1d000"),
+        serial=DriverDouble("amlogic,meson-gx-uart",
+                            "soc/bus@ff800000/serial@3000"),
+        timer=DriverDouble("amlogic,meson-gxbb-wdt",
+                           "soc/bus@ffd00000/watchdog@f0d0"),
+        ethernet=DriverDouble("amlogic,meson-g12a-dwmac",
+                              "soc/ethernet@ff3f0000"),
         baud_rate=115200,
     ),
     Board(
@@ -166,7 +187,8 @@ BOARDS: list[Board] = [
         paddr_top=0x2_000_000,
         serial=DriverDouble("brcm,bcm2835-aux-uart", "soc/serial@7e215040"),
         timer=DriverDouble("brcm,bcm2835-system-timer", "soc/timer@7e003000"),
-        ethernet=DriverDouble("brcm,bcm2711-genet-v5", "scb/ethernet@7d580000"),
+        ethernet=DriverDouble("brcm,bcm2711-genet-v5",
+                              "scb/ethernet@7d580000"),
     ),
     Board(
         name="serengeti",
