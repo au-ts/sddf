@@ -106,7 +106,7 @@
 #define DMA_CH0_RX_CONTROL          0x1108      /* Controls the Rx features such as PBL, buffer size and extended status. */
 #define DMA_CH0_TXDESC_LIST_ADDR    0x1114      /* Points the DMA to the start of the tx descriptor list. Can only write to this register when tx is stopped. */
 #define DMA_CH0_RXDESC_LIST_ADDR    0x111C      /* Points the DMA to the start of the rx descriptor list. Can only write to this register when rx is sopped. */
-#define DMA_CH0_TXDESC_TAIL_PTR     0x1120      /* Points to an offset from the base and indicates the location of the last valid tx descriptor. */
+#define DMA_CH0_TXDESC_TAIL_PTR     0x1120      /* Points to the descriptor immediately after the last valid tx descriptor. */
 #define DMA_CH0_RXDESC_TAIL_PTR     0x1128      /* Points to an offset from the base and indicates the location of the last valid rx descriptor. */
 #define DMA_CH0_TXDESC_RING_LENGTH  0x112C      /* Contains the length of the transmit descriptor ring. */
 #define DMA_CH0_RXDESC_RING_LENGTH  0x1130      /* Contains the length of the receive descriptor ring. */

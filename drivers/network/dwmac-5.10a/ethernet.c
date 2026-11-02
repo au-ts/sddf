@@ -69,6 +69,12 @@ static inline bool hw_ring_full(hw_ring_t *ring)
     return ring->tail - ring->head == ring->capacity;
 }
 
+static inline bool tx_ring_full(void)
+{
+    /* Keep one slot free so a full Tx ring cannot look empty to the DMA. */
+    return tx.tail - tx.head == tx.capacity - 1;
+}
+
 static inline bool hw_ring_empty(hw_ring_t *ring)
 {
     return ring->tail - ring->head == 0;
@@ -178,7 +184,7 @@ static void tx_provide(void)
 {
     bool reprocess = true;
     while (reprocess) {
-        while (!(hw_ring_full(&tx)) && !net_queue_empty_active(&tx_queue)) {
+        while (!tx_ring_full() && !net_queue_empty_active(&tx_queue)) {
             net_buff_desc_t buffer;
             int err = net_dequeue_active(&tx_queue, &buffer);
             assert(!err);
@@ -200,11 +206,12 @@ static void tx_provide(void)
              */
             wwmb();
 
-            /* Set the tail in hardware to the latest tail we have inserted in.
-             * This tells the hardware that it has new buffers to send.
+            /* The hardware tail is exclusive: point to the next descriptor,
+             * wrapping at the end of the ring.
              * NOTE: Setting this on every enqueued packet for sanity, change this to once per batch.
              */
-            *DMA_REG(DMA_CH0_TXDESC_TAIL_PTR) = tx_desc_base + sizeof(struct descriptor) * (idx);
+            *DMA_REG(DMA_CH0_TXDESC_TAIL_PTR) =
+                tx_desc_base + sizeof(struct descriptor) * ((idx + 1) % tx.capacity);
 
             tx.tail++;
         }
@@ -212,7 +219,7 @@ static void tx_provide(void)
         net_request_signal_active(&tx_queue);
         reprocess = false;
 
-        if (!hw_ring_full(&tx) && !net_queue_empty_active(&tx_queue)) {
+        if (!tx_ring_full() && !net_queue_empty_active(&tx_queue)) {
             net_cancel_signal_active(&tx_queue);
             reprocess = true;
         }
