@@ -21,22 +21,37 @@ serial_queue_handle_t tx_queue_handle;
 volatile pl011_uart_regs_t *uart_regs;
 
 /*
- * BaudDivInt + BaudDivFrac/64 = (RefFreq/ (16 x BaudRate))
+ * Please see "Fractional baud rate divider" under §2.4.3 of ARM DDI 0183G, the
+ * PL011 reference manual.
+ *
+ *      Baud Rate Divisor = UARTCLK/(16 x BaudRate) = BRD_I + BRD_F
+ *
+ * where BRD_I is the 16-bit integer part of a 22-bit fractional number, and
+ * BRD_F is the 6-bit fractional part. The register IBRD is set to BRD_I,
+ * and the register FBRD is set to the value 'm' calculated as
+ * 'integer(BRDF × 64 + 0.5)'. (which is the fractional part, as a float,
+ * multiplied into 6 bits with rounding correction).
  */
-static void set_baud(long bps)
+static void set_baud(uint64_t uartclk, uint64_t bps)
 {
-    float baud_div = PL011_UART_REF_CLOCK / (16 * bps);
-    uint32_t baud_div_int = (uint32_t)baud_div;
-    uint32_t baud_div_frac = (uint32_t)((baud_div * 64) + 0.5);
+    uint64_t clock_period = 16 * bps;
+    // This is the whole integer part of the BRD. This should be a 16-bit integer.
+    uint64_t brd_i = uartclk / clock_period;
+    // We then have the fractional part which goes between 0..<(16 * bps)
+    uint64_t brd_f = uartclk % clock_period;
+    // ... which then we can convert to a 6-bit fractional part, with an adjustment
+    // so it rounds to the nearest. This is the same arithmetic used in our timer
+    // conversion code.
+    uint64_t m = (brd_f * 64 + (clock_period / 2)) / clock_period;
 
-    /* Minimum divide ratio possible is 1 */
-    assert(baud_div_int >= 1);
+    /* Minimum divide ratio possible is 1: a value of 0 is invalid */
+    assert(brd_i != 0);
 
-    /* Maximum divide ratio is 0xFFFF */
-    assert(baud_div_int < 0xFFFF || (baud_div_int == 0xFFFF && baud_div_frac == 0));
+    /* "When UARTIBRD = 0xFFFF then UARTFBRD must not be greater than zero" */
+    assert(brd_i < 0xFFFF || (brd_i == 0xFFFF && brd_f == 0));
 
-    uart_regs->ibrd = baud_div_int;
-    uart_regs->fbrd = baud_div_frac;
+    uart_regs->ibrd = (uint32_t)brd_i;
+    uart_regs->fbrd = (uint32_t)m;
 }
 
 static void tx_provide(void)
@@ -120,7 +135,7 @@ static void uart_setup(void)
     uart_regs->lcr_h |= (0b11 << PL011_LCR_WLEN_SHFT);
 
     /* Configure the reference clock and baud rate. Difficult to use automatic detection here as it requires the next incoming character to be 'a' or 'A'. */
-    set_baud(config.default_baud);
+    set_baud(PL011_UART_REF_CLOCK, config.default_baud);
 
     /* Enable FIFOs */
     uart_regs->lcr_h |= PL011_LCR_FIFO_EN;
