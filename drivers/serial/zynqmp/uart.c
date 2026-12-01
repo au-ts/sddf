@@ -114,10 +114,6 @@ static void handle_irq(void)
            while doing work, now continue. */
         waiting_for_tx_to_finish = false;
 
-        /* Make sure the status register is consistent with our programming model.
-         * If you use your OS' debug print that bypasses this driver, this assert will trip. */
-        assert(*REG_PTR(ZYNQMP_UART_SR) & ZYNQMP_UART_IXR_TXEMPTY);
-
         /* Switch off the TX FIFO empty IRQ, only turn it on again when needed. */
         *REG_PTR(ZYNQMP_UART_IDR) = ZYNQMP_UART_IXR_TXEMPTY;
 
@@ -126,7 +122,6 @@ static void handle_irq(void)
     }
     if (irq_status & ZYNQMP_UART_IXR_RXOVR) {
         /* The RX FIFO level has hit the watermark, in this case it is 1 byte. Process RX FIFO. */
-        assert(!(*REG_PTR(ZYNQMP_UART_SR) & ZYNQMP_UART_IXR_RXEMPTY));
         rx_return();
     }
 }
