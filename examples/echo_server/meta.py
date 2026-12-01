@@ -214,7 +214,7 @@ def generate(
         driver_prio=201,
         virt_tx_prio=200,
         allow_rx=False,
-        enable_color=False,
+        enable_color=True,
         baud_rate=board.baud_rate if board.baud_rate else 115200,
     )
 
