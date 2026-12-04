@@ -786,7 +786,7 @@ class sDDFEthernet(sDDFDriverClass):
         return ConfigStruct(
             fields,
             "net_driver_config_t",
-            target_file=self.driver.prog_image,
+            pd=self.driver,
             section_name="net_driver_config",
         )
 
@@ -821,7 +821,7 @@ class sDDFEthernet(sDDFDriverClass):
         return ConfigStruct(
             fields,
             "net_virt_rx_config_t",
-            target_file=self.virt_rx.prog_image,
+            pd=self.virt_rx,
             section_name="net_virt_rx_config",
         )
 
@@ -865,7 +865,7 @@ class sDDFEthernet(sDDFDriverClass):
         return ConfigStruct(
             fields,
             "net_virt_tx_config_t",
-            target_file=self.virt_tx.prog_image,
+            pd=self.virt_tx,
             section_name="net_virt_tx_config",
         )
 
@@ -896,7 +896,7 @@ class sDDFEthernet(sDDFDriverClass):
         return ConfigStruct(
             fields,
             "net_vswitch_config_t",
-            target_file=self.vswitch.prog_image,
+            pd=self.vswitch,
             section_name="net_vswitch_config",
         )
 
@@ -919,7 +919,7 @@ class sDDFEthernet(sDDFDriverClass):
         return ConfigStruct(
             fields,
             "net_copy_config_t",
-            target_file=copier_pd.prog_image,
+            pd=copier_pd,
             section_name="net_copy_config",
         )
 
@@ -957,7 +957,7 @@ class sDDFEthernet(sDDFDriverClass):
         return ConfigStruct(
             fields,
             "net_client_config_t",
-            target_file=client_pd.prog_image,
+            pd=client_pd,
             section_name="net_client_config",
         )
 

@@ -365,7 +365,7 @@ class sDDFBlk(sDDFDriverClass):
         return ConfigStruct(
             fields,
             "blk_driver_config_t",
-            target_file=driver_pd.prog_image,
+            pd=driver_pd,
             section_name="blk_driver_config",
         )
 
@@ -416,7 +416,7 @@ class sDDFBlk(sDDFDriverClass):
         return ConfigStruct(
             fields,
             "blk_virt_config_t",
-            target_file=virt_pd.prog_image,
+            pd=virt_pd,
             section_name="blk_virt_config",
         )
 
@@ -435,7 +435,7 @@ class sDDFBlk(sDDFDriverClass):
         return ConfigStruct(
             fields,
             "blk_client_config_t",
-            target_file=client_pd.prog_image,
+            pd=client_pd,
             section_name="blk_client_config",
         )
 

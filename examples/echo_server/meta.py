@@ -158,16 +158,6 @@ class BenchmarkConfig:
         )
 
 
-# Adds ".elf" to elf strings
-def copy_elf(source_elf: str, new_elf: str, elf_number=None):
-    source_elf += ".elf"
-    if elf_number != None:
-        new_elf += str(elf_number)
-    new_elf += ".elf"
-    assert os.path.isfile(source_elf)
-    return shutil.copyfile(source_elf, new_elf)
-
-
 # Assumes elf string has ".elf" suffix, adds ".data" to data string
 # TODO: replace this with configstructs!
 def update_elf_section(
@@ -277,49 +267,44 @@ def generate(
         pci_config_data_port = IOPort(0xCFC, 4, 2)
         ethernet.driver.add_ioport(pci_config_data_port)
 
-    client0_elf = copy_elf("echo", "echo", 0)
     client0 = ProtectionDomain(
         sdf,
         "client0",
-        client0_elf,
+        "client.elf",
         scheduling=SchedulingProperties(priority=97, budget=20000),
         cpu=get_core("client0"),
     )
-    client1_elf = copy_elf("echo", "echo", 1)
     client1 = ProtectionDomain(
         sdf,
         "client1",
-        client1_elf,
+        "client.elf",
         scheduling=SchedulingProperties(priority=97, budget=20000),
         cpu=get_core("client1"),
     )
-    client1_net_copier_elf = copy_elf("network_copy", "network_copy", 0)
-    client0_net_copier_elf = copy_elf("network_copy", "network_copy", 0)
 
     client0_net_copier = ProtectionDomain(
         sdf,
         "client0_net_copier",
-        client0_net_copier_elf,
+        "network_copy.elf",
         scheduling=SchedulingProperties(priority=98, budget=20000),
         cpu=get_core("client0_net_copier"),
     )
     client1_net_copier = ProtectionDomain(
         sdf,
         "client1_net_copier",
-        client1_net_copier_elf,
+        "network_copy.elf",
         scheduling=SchedulingProperties(priority=98, budget=20000),
         cpu=get_core("client1_net_copier"),
     )
-    serial.add_client(client0)
-    serial.add_client(client1)
-    timer.add_client(client0)
-    timer.add_client(client1)
-    ethernet.add_client(client0, copier=client0_net_copier)
-    ethernet.add_client(client1, copier=client1_net_copier)
-
-    # add LWIPs. Don't need to store subsystem object, it registers with Acacia at init
-    sDDFLWIP(ethernet, client0)
-    sDDFLWIP(ethernet, client1)
+    for client, copier in (
+        (client0, client0_net_copier),
+        (client1, client1_net_copier),
+    ):
+        serial.add_client(client)
+        timer.add_client(client)
+        ethernet.add_client(client, copier=copier)
+        # add LWIPs. Don't need to store subsystem object, it registers with Acacia at init
+        sDDFLWIP(ethernet, client)
 
     # Sort pds into cores, ensure all PDs have a core allocation
     pds_per_core = {}

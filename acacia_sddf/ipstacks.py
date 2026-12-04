@@ -48,7 +48,7 @@ class sDDFLWIP(Subsystem):
                     "pbuf_pool": RegionResourceFactory(self.pbuf_map),
                     "num_pbufs": self.num_pbufs,
                 },
-                target_file=self.pd.prog_image,
+                pd=self.pd,
                 section_name="lib_sddf_lwip_config",
                 type_name="lib_sddf_lwip_config_t",
             )

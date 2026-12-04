@@ -35,8 +35,7 @@ def generate(sdf_file: str, output_dir: str, dtb: DeviceTreeBlob):
     serial.add_client(client_scan)
 
     out_file = f"{output_dir}/{sdf_file}"
-    sdf.make_config_structs()
-    sdf.write_xml_file(out_file)
+    sdf.write_xml_and_config(out_file)
 
 
 if __name__ == "__main__":

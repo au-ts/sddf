@@ -149,9 +149,8 @@ def generate(
             virtio_blk_irq = IrqIoapic(ioapic_id=0, pin=11, vector=1, id=17)
             blk_driver.add_irq(virtio_blk_irq)
     out_file = f"{output_dir}/{sdf_file}"
-    sdf.make_config_structs()
     print(f"Saving to {out_file}")
-    sdf.write_xml_file(out_file)
+    sdf.write_xml_and_config(out_file)
 
 
 if __name__ == "__main__":

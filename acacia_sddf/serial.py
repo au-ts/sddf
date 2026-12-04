@@ -387,7 +387,7 @@ class sDDFSerial(sDDFDriverClass):
         return ConfigStruct(
             fields,
             type_name="serial_driver_config_t",
-            target_file=driver_pd.prog_image,
+            pd=driver_pd,
             section_name="serial_driver_config",
         )
 
@@ -410,7 +410,7 @@ class sDDFSerial(sDDFDriverClass):
         return ConfigStruct(
             fields,
             type_name="serial_virt_rx_config_t",
-            target_file=virt_rx_pd.prog_image,
+            pd=virt_rx_pd,
             section_name="serial_virt_rx_config",
         )
 
@@ -446,7 +446,7 @@ class sDDFSerial(sDDFDriverClass):
         return ConfigStruct(
             fields,
             type_name="serial_virt_tx_config_t",
-            target_file=virt_tx_pd.prog_image,
+            pd=virt_tx_pd,
             section_name="serial_virt_tx_config",
         )
 
@@ -465,7 +465,7 @@ class sDDFSerial(sDDFDriverClass):
         return ConfigStruct(
             fields,
             type_name="serial_client_config_t",
-            target_file=client_pd.prog_image,
+            pd=client_pd,
             section_name="serial_client_config",
         )
 

@@ -184,10 +184,7 @@ class sDDFDriverClass(Subsystem):
         """
         return [
             DeviceResourcesFactory(
-                self.driver_magic,
-                self.__region_maps,
-                self.__irq_ids,
-                target_file=self.driver.prog_image,
+                self.driver_magic, self.__region_maps, self.__irq_ids, pd=self.driver
             )
         ]
 
@@ -223,7 +220,7 @@ def DeviceResourcesFactory(
     magic_str: str,
     maps_offsets: list[tuple[Map, int]],
     irq_ids: list[int],
-    target_file: str,
+    pd: ProtectionDomain,
     section_name="device_resources",
 ):
     region_structs = [
@@ -242,5 +239,5 @@ def DeviceResourcesFactory(
         fields,
         type_name="device_resources_t",
         section_name=section_name,
-        target_file=target_file,
+        pd=pd,
     )
