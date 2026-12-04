@@ -83,7 +83,7 @@ class sDDFTimer(sDDFDriverClass):
         return ConfigStruct(
             fields,
             type_name="timer_client_config_t",
-            target_file=client_pd.prog_image,
+            pd=client_pd,
             section_name="timer_client_config",
         )
 
