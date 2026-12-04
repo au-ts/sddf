@@ -85,31 +85,14 @@ $(SYSTEM_FILE): $(METAPROGRAM) $(IMAGES) $(DTB)
 ifneq ($(strip $(DTS)),)
 	$(PYTHON)\
 	    $(METAPROGRAM) --sddf $(SDDF) --board $(MICROKIT_BOARD) \
-	    --dtb $(DTB) --output . --sdf $(SYSTEM_FILE) --objcopy $(OBJCOPY) --smp $(SMP_CONFIG) \
+	    --dtb $(DTB) --output . --sdf $(SYSTEM_FILE) --smp $(SMP_CONFIG) \
 		$(if $(BENCH_PMU_EVENTS), --bench_pmu_events $(BENCH_PMU_EVENTS))
 else
 	$(PYTHON)\
 	    $(METAPROGRAM) --sddf $(SDDF) --board $(MICROKIT_BOARD) \
-	    --output . --sdf $(SYSTEM_FILE) --objcopy $(OBJCOPY) --smp $(SMP_CONFIG) \
+	    --output . --sdf $(SYSTEM_FILE) --smp $(SMP_CONFIG) \
 		$(if $(BENCH_PMU_EVENTS), --bench_pmu_events $(BENCH_PMU_EVENTS))
 endif
-	$(OBJCOPY) --update-section .device_resources=serial_driver_device_resources.data serial_driver.elf
-	$(OBJCOPY) --update-section .serial_driver_config=serial_driver_serial_driver_config.data serial_driver.elf
-	$(OBJCOPY) --update-section .serial_virt_tx_config=serial_virt_tx_serial_virt_tx_config.data serial_virt_tx.elf
-	$(OBJCOPY) --update-section .device_resources=eth_driver_device_resources.data eth_driver.elf
-	$(OBJCOPY) --update-section .net_driver_config=eth_driver_net_driver_config.data eth_driver.elf
-	$(OBJCOPY) --update-section .net_virt_rx_config=network_virt_rx_net_virt_rx_config.data network_virt_rx.elf
-	$(OBJCOPY) --update-section .net_virt_tx_config=network_virt_tx_net_virt_tx_config.data network_virt_tx.elf
-	$(OBJCOPY) --update-section .net_copy_config=network_copy0_net_copy_config.data network_copy.elf network_copy0.elf
-	$(OBJCOPY) --update-section .device_resources=timer_driver_device_resources.data timer_driver.elf
-	$(OBJCOPY) --update-section .timer_client_config=echo0_timer_client_config.data echo0.elf
-	$(OBJCOPY) --update-section .net_client_config=echo0_net_client_config.data echo0.elf
-	$(OBJCOPY) --update-section .serial_client_config=echo0_serial_client_config.data echo0.elf
-	$(OBJCOPY) --update-section .timer_client_config=echo1_timer_client_config.data echo1.elf
-	$(OBJCOPY) --update-section .net_client_config=echo1_net_client_config.data echo1.elf
-	$(OBJCOPY) --update-section .serial_client_config=echo1_serial_client_config.data echo1.elf
-	$(OBJCOPY) --update-section .lib_sddf_lwip_config=echo0_lib_sddf_lwip_config.data echo0.elf
-	$(OBJCOPY) --update-section .lib_sddf_lwip_config=echo1_lib_sddf_lwip_config.data echo1.elf
 	touch $@
 
 
