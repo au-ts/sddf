@@ -360,13 +360,13 @@ static bool mbr_handle_response()
                              gpt_meta.header->lba_alt_header, gpt_meta.table_size / GPT_SECTOR_SIZE);
             return false;
         }
-        uint32_t meta_blk_cnt = (GPT_SECTOR_SIZE * 2 + BLK_TRANSFER_SIZE - 1 + gpt_meta.table_size) / BLK_TRANSFER_SIZE;
+        uint64_t meta_blk_cnt = (GPT_SECTOR_SIZE * 2 + BLK_TRANSFER_SIZE - 1 + gpt_meta.table_size) / BLK_TRANSFER_SIZE;
         if (meta_blk_cnt > driver_storage_info->capacity) {
-            LOG_BLK_VIRT_ERR("GPT primary table extends beyond end of disk: %u blocks needed, disk has %lu blocks\n",
+            LOG_BLK_VIRT_ERR("GPT primary table extends beyond end of disk: %lu blocks needed, disk has %lu blocks\n",
                              meta_blk_cnt, driver_storage_info->capacity);
             return false;
         }
-        uint32_t meta_mirror_blk_cnt = (GPT_SECTOR_SIZE * 1 + BLK_TRANSFER_SIZE - 1 + gpt_meta.table_size)
+        uint64_t meta_mirror_blk_cnt = (GPT_SECTOR_SIZE * 1 + BLK_TRANSFER_SIZE - 1 + gpt_meta.table_size)
                                      / BLK_TRANSFER_SIZE;
         uint64_t mirror_blk_start = (gpt_meta.header->lba_alt_header - gpt_meta.table_size / GPT_SECTOR_SIZE)
                                   / (BLK_TRANSFER_SIZE / GPT_SECTOR_SIZE);
