@@ -175,24 +175,18 @@ def generate(
         scheduling=SchedulingProperties(priority=98, budget=20000),
     )
 
-    serial.add_client(client0)
-    serial.add_client(client1)
-    serial.add_client(client2)
-    serial.add_client(client3)
-    timer.add_client(client0)
-    timer.add_client(client1)
-    timer.add_client(client2)
-    timer.add_client(client3)
-    ethernet.add_client(client0, copier=client0_net_copier, vswitch_client=True)
-    ethernet.add_client(client1, copier=client1_net_copier, vswitch_client=True)
-    ethernet.add_client(client2, copier=client2_net_copier, vswitch_client=True)
-    ethernet.add_client(client3, copier=client3_net_copier, vswitch_client=True)
+    for c, copier in (
+        (client0, client0_net_copier),
+        (client1, client1_net_copier),
+        (client2, client2_net_copier),
+        (client3, client3_net_copier),
+    ):
+        serial.add_client(c)
+        timer.add_client(c)
+        ethernet.add_client(c, copier=copier, vswitch_client=True)
 
-    # add LWIPs. Don't need to store subsystem object, it registers with Acacia at init
-    sDDFLWIP(ethernet, client0)
-    sDDFLWIP(ethernet, client1)
-    sDDFLWIP(ethernet, client2)
-    sDDFLWIP(ethernet, client3)
+        # add LWIPs. Don't need to store subsystem object, it registers with Acacia at init
+        sDDFLWIP(ethernet, c)
 
     # ACLs
     # 0 -> 1, 2, 3, V
