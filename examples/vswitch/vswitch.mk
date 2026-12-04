@@ -78,48 +78,15 @@ client.elf: $(VSWITCH_OBJS) libsddf_util.a lib_sddf_lwip_client.a
 ${IMAGES}: libsddf_util_debug.a
 
 $(SYSTEM_FILE): $(METAPROGRAM) $(IMAGES) $(DTB)
-	cp network_copy.elf network_copy0.elf
-	cp network_copy.elf network_copy1.elf
-	cp network_copy.elf network_copy2.elf
-	cp network_copy.elf network_copy3.elf
 ifneq ($(strip $(DTS)),)
 	$(PYTHON)\
 		$(METAPROGRAM) --sddf $(SDDF) --board $(MICROKIT_BOARD) \
-		--dtb $(DTB) --output . --sdf $(SYSTEM_FILE) --objcopy $(OBJCOPY)
+		--dtb $(DTB) --output . --sdf $(SYSTEM_FILE)
 else
 	$(PYTHON)\
 		$(METAPROGRAM) --sddf $(SDDF) --board $(MICROKIT_BOARD) \
-		--output . --sdf $(SYSTEM_FILE) --objcopy $(OBJCOPY)
+		--output . --sdf $(SYSTEM_FILE)
 endif
-	$(OBJCOPY) --update-section .device_resources=serial_driver_device_resources.data serial_driver.elf
-	$(OBJCOPY) --update-section .serial_driver_config=serial_driver_serial_driver_config.data serial_driver.elf
-	$(OBJCOPY) --update-section .serial_virt_tx_config=serial_virt_tx_serial_virt_tx_config.data serial_virt_tx.elf
-	$(OBJCOPY) --update-section .device_resources=eth_driver_device_resources.data eth_driver.elf
-	$(OBJCOPY) --update-section .net_driver_config=eth_driver_net_driver_config.data eth_driver.elf
-	$(OBJCOPY) --update-section .net_virt_rx_config=network_virt_rx_net_virt_rx_config.data network_virt_rx.elf
-	$(OBJCOPY) --update-section .net_virt_tx_config=network_virt_tx_net_virt_tx_config.data network_virt_tx.elf
-	$(OBJCOPY) --update-section .net_copy_config=network_copy0_net_copy_config.data network_copy0.elf
-	$(OBJCOPY) --update-section .net_copy_config=network_copy1_net_copy_config.data network_copy1.elf
-	$(OBJCOPY) --update-section .net_copy_config=network_copy2_net_copy_config.data network_copy2.elf
-	$(OBJCOPY) --update-section .net_copy_config=network_copy3_net_copy_config.data network_copy3.elf
-	$(OBJCOPY) --update-section .device_resources=timer_driver_device_resources.data timer_driver.elf
-	$(OBJCOPY) --update-section .timer_client_config=client0_timer_client_config.data client0.elf
-	$(OBJCOPY) --update-section .net_client_config=client0_net_client_config.data client0.elf
-	$(OBJCOPY) --update-section .serial_client_config=client0_serial_client_config.data client0.elf
-	$(OBJCOPY) --update-section .timer_client_config=client1_timer_client_config.data client1.elf
-	$(OBJCOPY) --update-section .net_client_config=client1_net_client_config.data client1.elf
-	$(OBJCOPY) --update-section .serial_client_config=client1_serial_client_config.data client1.elf
-	$(OBJCOPY) --update-section .timer_client_config=client2_timer_client_config.data client2.elf
-	$(OBJCOPY) --update-section .net_client_config=client2_net_client_config.data client2.elf
-	$(OBJCOPY) --update-section .serial_client_config=client2_serial_client_config.data client2.elf
-	$(OBJCOPY) --update-section .timer_client_config=client3_timer_client_config.data client3.elf
-	$(OBJCOPY) --update-section .net_client_config=client3_net_client_config.data client3.elf
-	$(OBJCOPY) --update-section .serial_client_config=client3_serial_client_config.data client3.elf
-	$(OBJCOPY) --update-section .lib_sddf_lwip_config=client0_lib_sddf_lwip_config.data client0.elf
-	$(OBJCOPY) --update-section .lib_sddf_lwip_config=client1_lib_sddf_lwip_config.data client1.elf
-	$(OBJCOPY) --update-section .lib_sddf_lwip_config=client2_lib_sddf_lwip_config.data client2.elf
-	$(OBJCOPY) --update-section .lib_sddf_lwip_config=client3_lib_sddf_lwip_config.data client3.elf
-	$(OBJCOPY) --update-section .net_vswitch_config=network_vswitch_net_vswitch_config.data network_vswitch.elf
 	touch $@
 
 

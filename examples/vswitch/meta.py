@@ -3,7 +3,6 @@
 import argparse
 import os
 import shutil
-import subprocess
 import sys
 from typing import Optional
 
@@ -21,34 +20,6 @@ from acacia.x86 import IOPort
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../"))
 from acacia_sddf import BOARDS, sDDFEthernet, sDDFLWIP, sDDFSerial, sDDFTimer
-
-
-# Adds ".elf" to elf strings
-def copy_elf(source_elf: str, new_elf: str, elf_number=None):
-    source_elf += ".elf"
-    if elf_number != None:
-        new_elf += str(elf_number)
-    new_elf += ".elf"
-    assert os.path.isfile(source_elf)
-    return shutil.copyfile(source_elf, new_elf)
-
-
-# Assumes elf string has ".elf" suffix, adds ".data" to data string
-def update_elf_section(elf_name: str, section_name: str, data_name: str):
-    assert os.path.isfile(elf_name)
-    data_name += ".data"
-    assert os.path.isfile(data_name)
-    assert (
-        subprocess.run(
-            [
-                obj_copy,
-                "--update-section",
-                "." + section_name + "=" + data_name,
-                elf_name,
-            ]
-        ).returncode
-        == 0
-    )
 
 
 def generate(
@@ -119,80 +90,47 @@ def generate(
         pci_config_data_port = IOPort(0xCFC, 4, 2)
         ethernet.driver.add_ioport(pci_config_data_port)
 
-    client0_elf = copy_elf("client", "client", 0)
     client0 = ProtectionDomain(
         sdf,
         "client0",
-        client0_elf,
+        "client.elf",
         scheduling=SchedulingProperties(priority=96, budget=20000),
     )
-    client0_net_copier = ProtectionDomain(
-        sdf,
-        "client0_net_copier",
-        "network_copy0.elf",
-        scheduling=SchedulingProperties(priority=98, budget=20000),
-    )
 
-    client1_elf = copy_elf("client", "client", 1)
     client1 = ProtectionDomain(
         sdf,
         "client1",
-        client1_elf,
+        "client.elf",
         scheduling=SchedulingProperties(priority=96, budget=20000),
     )
-    client1_net_copier = ProtectionDomain(
-        sdf,
-        "client1_net_copier",
-        "network_copy1.elf",
-        scheduling=SchedulingProperties(priority=98, budget=20000),
-    )
 
-    client2_elf = copy_elf("client", "client", 2)
     client2 = ProtectionDomain(
         sdf,
         "client2",
-        client2_elf,
+        "client.elf",
         scheduling=SchedulingProperties(priority=96, budget=20000),
     )
-    client2_net_copier = ProtectionDomain(
-        sdf,
-        "client2_net_copier",
-        "network_copy2.elf",
-        scheduling=SchedulingProperties(priority=98, budget=20000),
-    )
 
-    client3_elf = copy_elf("client", "client", 3)
     client3 = ProtectionDomain(
         sdf,
         "client3",
-        client3_elf,
+        "client.elf",
         scheduling=SchedulingProperties(priority=96, budget=20000),
     )
-    client3_net_copier = ProtectionDomain(
-        sdf,
-        "client3_net_copier",
-        "network_copy3.elf",
-        scheduling=SchedulingProperties(priority=98, budget=20000),
-    )
 
-    serial.add_client(client0)
-    serial.add_client(client1)
-    serial.add_client(client2)
-    serial.add_client(client3)
-    timer.add_client(client0)
-    timer.add_client(client1)
-    timer.add_client(client2)
-    timer.add_client(client3)
-    ethernet.add_client(client0, copier=client0_net_copier, vswitch_client=True)
-    ethernet.add_client(client1, copier=client1_net_copier, vswitch_client=True)
-    ethernet.add_client(client2, copier=client2_net_copier, vswitch_client=True)
-    ethernet.add_client(client3, copier=client3_net_copier, vswitch_client=True)
+    for c in (client0, client1, client2, client3):
+        serial.add_client(c)
+        timer.add_client(c)
+        copier = ProtectionDomain(
+            sdf,
+            f"{c.name}_net_copier",
+            "network_copy.elf",
+            scheduling=SchedulingProperties(priority=98, budget=20000),
+        )
+        ethernet.add_client(c, copier=copier, vswitch_client=True)
 
-    # add LWIPs. Don't need to store subsystem object, it registers with Acacia at init
-    sDDFLWIP(ethernet, client0)
-    sDDFLWIP(ethernet, client1)
-    sDDFLWIP(ethernet, client2)
-    sDDFLWIP(ethernet, client3)
+        # add LWIPs. Don't need to store subsystem object, it registers with Acacia at init
+        sDDFLWIP(ethernet, c)
 
     # ACLs
     # 0 -> 1, 2, 3, V
@@ -208,17 +146,7 @@ def generate(
     ethernet.add_acl_rule(client2, ethernet.virt_tx, True, True)
     ethernet.add_acl_rule(client3, ethernet.virt_tx, True, True)
 
-    sdf.make_config_structs()
-
-    # Patch in timer for rpi4b
-    if board.name == "rpi4b_1gb":
-        update_elf_section(
-            ethernet.driver.prog_image,
-            "timer_client_config",
-            "eth_driver_timer_client_config",
-        )
-
-    sdf.write_xml_file(f"{output_dir}/{sdf_file}")
+    sdf.write_xml_and_config(f"{output_dir}/{sdf_file}")
 
 
 if __name__ == "__main__":
@@ -228,7 +156,6 @@ if __name__ == "__main__":
     parser.add_argument("--board", required=True, choices=[b.name for b in BOARDS])
     parser.add_argument("--output", required=True)
     parser.add_argument("--sdf", required=True)
-    parser.add_argument("--objcopy", required=True)
 
     args = parser.parse_args()
 
@@ -239,8 +166,5 @@ if __name__ == "__main__":
     else:
         dtb = None
     sdf = System(board.arch, board.paddr_top, dtb)
-
-    global obj_copy
-    obj_copy = args.objcopy
 
     generate(args.sdf, args.output)
