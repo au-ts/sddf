@@ -65,6 +65,10 @@
 /* https://github.com/u-boot/u-boot/blob/v2024.10/arch/arm/dts/rk3399-u-boot.dtsi#L175 */
 #define UART_CLK 0x16e3600
 #define UART_DW_APB_REGISTERS 1
+#elif defined(CONFIG_PLAT_TX2)
+#define UART_CLK 0xbebc200
+/* from the data sheet https://developer.download.nvidia.com/assets/embedded/secure/jetson/TX2/docs/Jetson-TX2-Series-Module-Datasheet-v1.8.pdf */
+#define UART_DW_APB_REGISTERS 0
 #else
 #error "unknown UART clock/APB register support"
 #endif
