@@ -187,7 +187,7 @@ BOARDS: list[Board] = [
     Board(
         name="tx2",
         arch=aarch64,
-        paddr_top=0x80000000,
+        paddr_top=0xC0000000,
         serial=DriverDouble("ns16550a", "soc/serial@3100000"),
         timer=DriverDouble("arm,armv8-timer", "timer"),
     ),
