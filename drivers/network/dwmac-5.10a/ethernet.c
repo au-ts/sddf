@@ -418,8 +418,14 @@ static void eth_init()
     rx_desc_base = device_resources.regions[1].io_addr;
     tx_desc_base = device_resources.regions[2].io_addr;
 
-    *DMA_REG(DMA_CH0_RXDESC_LIST_ADDR) = rx_desc_base & 0xffffffff;
-    *DMA_REG(DMA_CH0_TXDESC_LIST_ADDR) = tx_desc_base & 0xffffffff;
+    *DMA_REG(DMA_CH0_RXDESC_LIST_ADDR) = rx_desc_base;
+    *DMA_REG(DMA_CH0_TXDESC_LIST_ADDR) = tx_desc_base;
+
+    // Initialise tail descriptor pointers to zero to indicate there are no buffers in the hardware rings.
+    // Tail descriptor pointers will only be written to by [tr]x_provide if buffers are
+    // inserted into the hardware rings, which may not be the case yet.
+    *DMA_REG(DMA_CH0_TXDESC_TAIL_PTR) = tx_desc_base;
+    *DMA_REG(DMA_CH0_RXDESC_TAIL_PTR) = rx_desc_base;
 
     // Enable interrupts.
     *DMA_REG(DMA_CH0_INTERRUPT_EN) = DMA_INTR_NORMAL;
@@ -437,6 +443,7 @@ static void eth_init()
 static void eth_setup(void)
 {
     assert((device_resources.regions[1].io_addr & 0xFFFFFFFF) == device_resources.regions[1].io_addr);
+    assert((device_resources.regions[2].io_addr & 0xFFFFFFFF) == device_resources.regions[2].io_addr);
 
     rx.capacity = RX_COUNT;
     rx.descr = (volatile struct descriptor *)device_resources.regions[1].region.vaddr;
