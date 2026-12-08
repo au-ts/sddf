@@ -110,7 +110,7 @@ static void rx_provide()
             /* We will update the hardware register that stores the tail address. This tells
              * the device that we have new descriptors to use.
              */
-            *DMA_REG(DMA_CH0_RXDESC_TAIL_PTR) = rx_desc_base + sizeof(struct descriptor) * idx;
+            *DMA_REG(DMA_CH0_RXDESC_TAIL_PTR) = rx_desc_base + sizeof(struct descriptor) * ((idx + 1) % rx.capacity);
             rx.tail++;
         }
 
@@ -156,7 +156,7 @@ static void rx_return(void)
 
             /* We will update the hardware register that stores the tail address. This tells
             the device that we have new descriptors to use. */
-            *DMA_REG(DMA_CH0_RXDESC_TAIL_PTR) = rx_desc_base + sizeof(struct descriptor) * idx;
+            *DMA_REG(DMA_CH0_RXDESC_TAIL_PTR) = rx_desc_base + sizeof(struct descriptor) * ((idx + 1) % rx.capacity);
             rx.tail++;
         } else {
             /* Read 0-14 bits to get length of received packet, manual pg 4081, table 11-152, RDES3 Normal Descriptor */
@@ -204,7 +204,7 @@ static void tx_provide(void)
              * This tells the hardware that it has new buffers to send.
              * NOTE: Setting this on every enqueued packet for sanity, change this to once per batch.
              */
-            *DMA_REG(DMA_CH0_TXDESC_TAIL_PTR) = tx_desc_base + sizeof(struct descriptor) * (idx);
+            *DMA_REG(DMA_CH0_TXDESC_TAIL_PTR) = tx_desc_base + sizeof(struct descriptor) * ((idx + 1) % tx.capacity);
 
             tx.tail++;
         }
