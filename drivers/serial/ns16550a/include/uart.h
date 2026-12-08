@@ -65,6 +65,10 @@
 /* https://github.com/u-boot/u-boot/blob/v2024.10/arch/arm/dts/rk3399-u-boot.dtsi#L175 */
 #define UART_CLK 0x16e3600
 #define UART_DW_APB_REGISTERS 1
+#elif defined(CONFIG_PLAT_FIREFLY_AIBOX_K3)
+/* https://github.com/torvalds/linux/blob/1f318b96cc84d7c2ab792fcc0bfd42a7ca890681/arch/riscv/boot/dts/spacemit/k3.dtsi#L414 */
+#define UART_CLK 14700000
+#define UART_DW_APB_REGISTERS 0
 #else
 #error "unknown UART clock/APB register support"
 #endif
@@ -173,7 +177,8 @@
 
 /* TODO: Use the value from the device tree*/
 #if defined(CONFIG_PLAT_STAR64) || defined(CONFIG_PLAT_CHESHIRE) || defined(CONFIG_PLAT_BCM2711)                       \
-    || defined(CONFIG_PLAT_HIFIVE_P550) || defined(CONFIG_PLAT_RK3568) || defined(CONFIG_PLAT_ROCKPRO64)
+    || defined(CONFIG_PLAT_HIFIVE_P550) || defined(CONFIG_PLAT_RK3568) || defined(CONFIG_PLAT_ROCKPRO64) \
+    || defined(CONFIG_PLAT_FIREFLY_AIBOX_K3)
 #define REG_IO_WIDTH 4
 #define REG_SHIFT 2
 #define REG_PTR(off)     ((volatile uint32_t *)((uart_base) + (off << REG_SHIFT)))

@@ -3,7 +3,8 @@
         "starfive,jh7110-uart",
         "ns16550a",
         "brcm,bcm2835-aux-uart",
-        "snps,dw-apb-uart"
+        "snps,dw-apb-uart",
+        "spacemit,k1-uart"
     ],
     "resources": {
         "regions": [

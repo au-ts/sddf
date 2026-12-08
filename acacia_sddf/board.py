@@ -30,6 +30,12 @@ class Board:
 # TODO: convert to Dictionary
 BOARDS: list[Board] = [
     Board(
+        name="firefly_aibox_k3",
+        arch=riscv64,
+        paddr_top=0x9_0000_0000,
+        serial=DriverDouble("spacemit,k1-uart", "soc/serial@d4017000"),
+    ),
+    Board(
         name="cheshire",
         arch=riscv64,
         paddr_top=0x90000000,

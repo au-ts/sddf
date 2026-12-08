@@ -210,10 +210,16 @@ void init(void)
     /* Set the baud rate */
     set_baud(config.default_baud);
 
+#if defined(CONFIG_PLAT_FIREFLY_AIBOX_K3)
+    // @billn explain
+    *REG_PTR(UART_IER) |= BIT(6);
+    *REG_PTR(UART_MCR) |= BIT(3);
+#endif
+
     if (config.rx_enabled) {
         /* Enable (only) the receive data available IRQ
            -> TX enabled as needed by tx_provide(). */
-        *REG_PTR(UART_IER) = UART_IER_ERBFI;
+        *REG_PTR(UART_IER) |= UART_IER_ERBFI;
 
         serial_queue_init(&rx_queue_handle, config.rx.queue.vaddr, config.rx.data.size, config.rx.data.vaddr);
     }
