@@ -66,7 +66,7 @@ uintptr_t eth_regs;
 
 static inline bool hw_ring_full(hw_ring_t *ring)
 {
-    return ring->tail - ring->head == ring->capacity;
+    return ring->tail - ring->head == ring->capacity - 1;
 }
 
 static inline bool hw_ring_empty(hw_ring_t *ring)
