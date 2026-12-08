@@ -430,10 +430,6 @@ static void eth_init()
     // Enable interrupts.
     *DMA_REG(DMA_CH0_INTERRUPT_EN) = DMA_INTR_NORMAL;
 
-    // Populate the rx and tx hardware rings.
-    rx_provide();
-    tx_provide();
-
     // Start DMA and MAC
     *DMA_REG(DMA_CH0_TX_CONTROL) |= DMA_CH0_TX_CONTROL_ST;
     *DMA_REG(DMA_CH0_RX_CONTROL) |= DMA_CH0_RX_CONTROL_SR;
@@ -513,7 +509,9 @@ void init(void)
                    config.virt_tx.num_buffers);
     eth_setup();
 
-    sddf_irq_ack(device_resources.irqs[0].id);
+    // Populate the rx and tx hardware rings.
+    rx_provide();
+    tx_provide();
 }
 
 void notified(sddf_channel ch)
