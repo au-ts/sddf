@@ -36,7 +36,8 @@ SUPPORTED_BOARDS := \
 			star64 \
 			zcu102 \
 			x86_64_generic \
-			x86_64_generic_vtx
+			x86_64_generic_vtx \
+			firefly_aibox_k3
 
 ifeq ($(strip $(TOOLCHAIN)),)
 	TOOLCHAIN := clang
@@ -80,7 +81,11 @@ endif
 	touch $@
 
 $(IMAGE_FILE) $(REPORT_FILE): $(SYSTEM_FILE)
-	$(MICROKIT_TOOL) $(SYSTEM_FILE) --search-path $(BUILD_DIR) --board $(MICROKIT_BOARD) --config $(MICROKIT_CONFIG) -o $(IMAGE_FILE) -r $(REPORT_FILE)
+ifeq ($(MICROKIT_BOARD),firefly_aibox_k3)
+	MICROKIT_SDK=${MICROKIT_SDK} $(MICROKIT_TOOL) $(SYSTEM_FILE) --search-path $(BUILD_DIR) --board $(MICROKIT_BOARD) --config $(MICROKIT_CONFIG) -o $(IMAGE_FILE) -r $(REPORT_FILE) --image-type binary
+else
+	MICROKIT_SDK=${MICROKIT_SDK} $(MICROKIT_TOOL) $(SYSTEM_FILE) --search-path $(BUILD_DIR) --board $(MICROKIT_BOARD) --config $(MICROKIT_CONFIG) -o $(IMAGE_FILE) -r $(REPORT_FILE)
+endif
 
 qemu: $(IMAGE_FILE)
 	$(QEMU) $(QEMU_ARCH_ARGS) \
