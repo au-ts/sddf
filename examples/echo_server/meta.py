@@ -255,6 +255,10 @@ def generate(
 
         mbox = MemoryRegion(sdf, "mbox", 0x10_000, paddr=0xFE00B000, cached=False)
         ethernet.driver.add_map(Map(mbox, 0x3000000, "rw"))
+    elif board.name == "hifive_p550":
+        cache_controller = MemoryRegion(sdf, "cache-controller", 0x4000, paddr=0x2010000)
+        ethernet.virt_tx.add_map(Map(cache_controller, 0x5000000, "rw"))
+        ethernet.virt_rx.add_map(Map(cache_controller, 0x5000000, "rw"))
 
     if board.arch == x86_64:
         hw_net_rings = MemoryRegion(

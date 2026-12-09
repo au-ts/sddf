@@ -68,6 +68,13 @@ void rx_return(void)
             assert(!err);
 
             buffer.io_or_offset = buffer.io_or_offset - config.data.io_addr;
+#if defined(CONFIG_PLAT_HIFIVE_P550)
+            // flush by physical address on P550
+            uintptr_t buffer_addr = buffer.io_or_offset + (uintptr_t)config.data.io_addr;
+#else
+            uintptr_t buffer_addr = buffer.io_or_offset + (uintptr_t)config.data.region.vaddr;
+#endif
+
             uintptr_t buffer_vaddr = buffer.io_or_offset + (uintptr_t)config.data.region.vaddr;
 
             // Cache invalidate after DMA write, so we don't read stale data.
@@ -82,7 +89,7 @@ void rx_return(void)
             // out with the clean.
             //
             // [1]: https://developer.arm.com/documentation/ddi0595/2021-06/AArch64-Instructions/DC-IVAC--Data-or-unified-Cache-line-Invalidate-by-VA-to-PoC
-            cache_clean_and_invalidate(buffer_vaddr, buffer_vaddr + buffer.len);
+            cache_clean_and_invalidate(buffer_addr, buffer_addr + buffer.len);
             int client = get_mac_addr_match((ether_hdr_t *)buffer_vaddr);
             if (client == BROADCAST_ID) {
                 int ref_index = buffer.io_or_offset / NET_BUFFER_SIZE;

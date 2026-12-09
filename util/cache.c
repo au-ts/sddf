@@ -27,6 +27,15 @@
 
 #endif
 
+#if defined(CONFIG_PLAT_HIFIVE_P550)
+#define CONFIG_L1_CACHE_LINE_SIZE_BITS 6
+#define LINE_INDEX(a) (a >> CONFIG_L1_CACHE_LINE_SIZE_BITS)
+
+#define CACHE_CONTROLLER 0x5000000
+#define FLUSH64 0x200
+#define CACHE_FLUSH ((volatile uint64_t *) (CACHE_CONTROLLER + FLUSH64))
+#endif
+
 void cache_clean_and_invalidate(unsigned long start, unsigned long end)
 {
 #if defined(CONFIG_ARCH_AARCH64)
@@ -45,11 +54,30 @@ void cache_clean_and_invalidate(unsigned long start, unsigned long end)
     }
     asm volatile("dsb sy" ::: "memory");
 #elif defined(CONFIG_ARCH_RISCV)
+#if defined(CONFIG_PLAT_HIFIVE_P550)
+    unsigned long vaddr;
+    unsigned long index;
+
+    assert(start != end);
+
+    /* If the end address is not on a cache line boundary, we want to perform
+     * the cache operation on that cache line as well. */
+    unsigned long end_rounded = ROUND_UP(end, 1 << CONFIG_L1_CACHE_LINE_SIZE_BITS);
+
+    // https://github.com/torvalds/linux/blob/v7.3/drivers/cache/sifive_ccache.c#L156-L165
+    asm volatile("fence iorw, iorw" ::: "memory");
+    for (index = LINE_INDEX(start); index < LINE_INDEX(end_rounded); index++) {
+        vaddr = index << CONFIG_L1_CACHE_LINE_SIZE_BITS;
+        *CACHE_FLUSH = vaddr;
+    }
+    asm volatile("fence iorw, iorw" ::: "memory");
+#else // defined(CONFIG_PLAT_HIFIVE_P550)
     /* While not all RISC-V platforms are DMA cache-coherent,
      * we assume we are targeting one that is.
      * The function still prevents read-read reordering.
      */
     asm volatile("fence ir, ir" ::: "memory");
+#endif // defined(CONFIG_PLAT_HIFIVE_P550)
 #elif defined(CONFIG_ARCH_X86_64)
     /* x86 is DMA coherent, and the function acts as a compiler barrier. */
     asm volatile("" ::: "memory");
@@ -76,11 +104,15 @@ void cache_clean(unsigned long start, unsigned long end)
     }
     asm volatile("dmb sy" ::: "memory");
 #elif defined(CONFIG_ARCH_RISCV)
+#if defined(CONFIG_PLAT_HIFIVE_P550)
+    cache_clean_and_invalidate(start, end);
+#else // defined(CONFIG_PLAT_HIFIVE_P550)
     /* While not all RISC-V platforms are DMA cache-coherent,
      * we assume we are targeting one that is.
      * The function still prevents write-write reordering.
      */
     asm volatile("fence ow, ow" ::: "memory");
+#endif // defined(CONFIG_PLAT_HIFIVE_P550)
 #elif defined(CONFIG_ARCH_X86_64)
     /* x86 is DMA coherent, and the function acts as a compiler barrier. */
     asm volatile("" ::: "memory");

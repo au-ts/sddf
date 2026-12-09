@@ -75,9 +75,15 @@ void tx_provide(void)
                     continue;
                 }
 
-                uintptr_t buffer_vaddr = buffer.io_or_offset
+#if defined(CONFIG_PLAT_HIFIVE_P550)
+                // flush by physical address on P550
+                uintptr_t buffer_addr = buffer.io_or_offset
+                                       + (uintptr_t)config.clients[client].regions[buffer.oid].data.io_addr;
+#else
+                uintptr_t buffer_addr = buffer.io_or_offset
                                        + (uintptr_t)config.clients[client].regions[buffer.oid].data.region.vaddr;
-                cache_clean(buffer_vaddr, buffer_vaddr + buffer.len);
+#endif
+                cache_clean(buffer_addr, buffer_addr + buffer.len);
 
                 buffer.io_or_offset = buffer.io_or_offset + config.clients[client].regions[buffer.oid].data.io_addr;
                 err = net_enqueue_active(&state.tx_queue_drv, buffer);

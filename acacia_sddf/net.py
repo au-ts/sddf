@@ -428,17 +428,12 @@ class sDDFEthernet(sDDFDriverClass):
             rx_dma_size = self.sdf.arch.roundup_to_page(
                 self.rx_buffers * NET_BUFFER_SIZE
             )
-            paddr = None
-            # hifive_p550
-            if self._device_name() == "ethernet@50400000":
-                paddr = 0x592f0000
 
             self.rx_dma_mr = MemoryRegion(
                 self.sdf,
                 f"{self._device_name()}/net/rx/data/device",
                 rx_dma_size,
                 physical=True,
-                paddr=paddr,
             )
 
         # The Rx virtualiser maps the DMA region read-only for its data region.
@@ -513,18 +508,12 @@ class sDDFEthernet(sDDFDriverClass):
             self.virt_tx, client, info.tx_buffers, server_pp=False
         )
 
-        paddr = None
-        # hifive_p550
-        if self._device_name() == "ethernet@50400000":
-            paddr = 0x591f0000 - idx * 0x100000
-
         data_mr_size = self.sdf.arch.roundup_to_page(info.tx_buffers * NET_BUFFER_SIZE)
         data_mr = MemoryRegion(
             self.sdf,
             f"{dev}/net/tx/data/client/{client.name}",
             data_mr_size,
             physical=True,
-            paddr=paddr,
         )
         info.tx_data = data_mr
 
