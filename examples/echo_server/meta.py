@@ -3,14 +3,12 @@
 import argparse
 import json
 import os
-import shutil
-import struct
-import subprocess
 import sys
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, List, Optional
 
 from acacia import (
     Channel,
+    ConfigStruct,
     DeviceTreeBlob,
     Map,
     MemoryRegion,
@@ -24,175 +22,6 @@ from acacia.x86 import IOPort
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../"))
 from acacia_sddf import BOARDS, sDDFEthernet, sDDFSerial, sDDFTimer, sDDFLWIP
-
-"""
-Below are classes to serialise into custom configuration for the benchmarking component.
-All serialised definitions are little endian and pointers are 64-bit integers.
-Structs are serialised to match 64-bit alignment.
-# TODO: replace with Acacia
-"""
-
-
-class BenchmarkIdleConfig:
-    def __init__(self, cycle_counters: int, ch_init: int):
-        self.cycle_counters = cycle_counters
-        self.ch_init = ch_init
-
-    """
-        Matches struct definition:
-        {
-            void *;
-            uint8_t;
-        }
-    """
-
-    def serialise(self) -> bytes:
-        return struct.pack(
-            "<qc", self.cycle_counters, self.ch_init.to_bytes(1, "little")
-        )
-
-
-class BenchmarkClientConfig:
-    def __init__(self, ch_start: int, ch_stop: int, cycle_counters: List[int]):
-        self.cycle_counters = cycle_counters
-        self.ch_start = ch_start
-        self.ch_stop = ch_stop
-
-    """
-        Matches struct definition:
-        {
-            uint8_t;
-            uint8_t;
-            uint8_t;
-            void * [];
-        }
-    """
-
-    def serialise(self) -> bytes:
-        # Padded for 64 bit alignment
-        pack_str = "<BBBxxxxx" + "q" * len(self.cycle_counters)
-        return struct.pack(
-            pack_str,
-            self.ch_start,
-            self.ch_stop,
-            len(self.cycle_counters),
-            *self.cycle_counters,
-        )
-
-
-class BenchmarkConfig:
-    def __init__(
-        self,
-        ch_rx_start: int,
-        ch_tx_start: int,
-        ch_rx_stop: int,
-        ch_tx_stop: int,
-        ch_init: int,
-        core: int,
-        last_core: bool,
-        children: List[Tuple[int, str]],
-        pmu_events: List[int],
-    ):
-        self.ch_rx_start = ch_rx_start
-        self.ch_tx_start = ch_tx_start
-        self.ch_rx_stop = ch_rx_stop
-        self.ch_tx_stop = ch_tx_stop
-        self.ch_init = ch_init
-        self.core = core
-        self.last_core = last_core
-        self.children = children
-        self.pmu_events = pmu_events
-
-    """
-        Matches struct definition:
-        {
-            uint8_t;
-            uint8_t;
-            uint8_t;
-            uint8_t;
-            uint8_t;
-            uint8_t;
-            bool;
-            uint8_t;
-            struct {
-                char [64];
-                uint8_t;
-            } [64];
-            uint8_t [6];
-            uint8_t;
-        }
-    """
-
-    def serialise(self) -> bytes:
-        child_config_format = "c" * 65
-        pack_str = "<BBBBBB?B" + child_config_format * 64 + "BBBBBBB"
-        child_bytes = bytearray()
-        for child in self.children:
-            c_name = child[1].encode("utf-8")
-            c_name_padded = c_name.ljust(64, b"\0")
-            assert len(c_name_padded) == 64
-            child_bytes.extend(c_name_padded)
-            child_bytes.extend(child[0].to_bytes(1, "little"))
-
-        child_bytes = child_bytes.ljust(64 * 65, b"\0")
-
-        child_bytes_list = [x.to_bytes(1, "little") for x in child_bytes]
-
-        num_pmu_events = len(self.pmu_events)
-        assert num_pmu_events <= 6
-        self.pmu_events.extend(0 for i in range(6 - num_pmu_events))
-
-        return struct.pack(
-            pack_str,
-            self.ch_rx_start,
-            self.ch_tx_start,
-            self.ch_rx_stop,
-            self.ch_tx_stop,
-            self.ch_init,
-            self.core,
-            self.last_core,
-            len(self.children),
-            *child_bytes_list,
-            *self.pmu_events,
-            num_pmu_events,
-        )
-
-
-# Adds ".elf" to elf strings
-def copy_elf(source_elf: str, new_elf: str, elf_number=None):
-    source_elf += ".elf"
-    if elf_number != None:
-        new_elf += str(elf_number)
-    new_elf += ".elf"
-    assert os.path.isfile(source_elf)
-    return shutil.copyfile(source_elf, new_elf)
-
-
-# Assumes elf string has ".elf" suffix, adds ".data" to data string
-# TODO: replace this with configstructs!
-def update_elf_section(
-    elf_name: str, section_name: str, data_name: str, data_number=None
-):
-    assert os.path.isfile(elf_name)
-    if data_number != None:
-        # In Acacia, data files are named {prog_name}_{configstruct_name}.data.
-        # Number comes after prog name.
-        data_name = f"{elf_name.split(".elf")[0].split(section_name)[0]}_{section_name}"
-        # data_name += str(data_number)
-    data_name += ".data"
-    if not os.path.isfile(data_name):
-        raise FileNotFoundError(f"{data_name} cannot be found!")
-    assert (
-        subprocess.run(
-            [
-                obj_copy,
-                "--update-section",
-                "." + section_name + "=" + data_name,
-                elf_name,
-            ]
-        ).returncode
-        == 0
-    )
 
 
 def generate(
@@ -277,49 +106,44 @@ def generate(
         pci_config_data_port = IOPort(0xCFC, 4, 2)
         ethernet.driver.add_ioport(pci_config_data_port)
 
-    client0_elf = copy_elf("echo", "echo", 0)
     client0 = ProtectionDomain(
         sdf,
         "client0",
-        client0_elf,
+        "echo.elf",
         scheduling=SchedulingProperties(priority=97, budget=20000),
         cpu=get_core("client0"),
     )
-    client1_elf = copy_elf("echo", "echo", 1)
     client1 = ProtectionDomain(
         sdf,
         "client1",
-        client1_elf,
+        "echo.elf",
         scheduling=SchedulingProperties(priority=97, budget=20000),
         cpu=get_core("client1"),
     )
-    client1_net_copier_elf = copy_elf("network_copy", "network_copy", 0)
-    client0_net_copier_elf = copy_elf("network_copy", "network_copy", 0)
 
     client0_net_copier = ProtectionDomain(
         sdf,
         "client0_net_copier",
-        client0_net_copier_elf,
+        "network_copy.elf",
         scheduling=SchedulingProperties(priority=98, budget=20000),
         cpu=get_core("client0_net_copier"),
     )
     client1_net_copier = ProtectionDomain(
         sdf,
         "client1_net_copier",
-        client1_net_copier_elf,
+        "network_copy.elf",
         scheduling=SchedulingProperties(priority=98, budget=20000),
         cpu=get_core("client1_net_copier"),
     )
-    serial.add_client(client0)
-    serial.add_client(client1)
-    timer.add_client(client0)
-    timer.add_client(client1)
-    ethernet.add_client(client0, copier=client0_net_copier)
-    ethernet.add_client(client1, copier=client1_net_copier)
-
-    # add LWIPs. Don't need to store subsystem object, it registers with Acacia at init
-    sDDFLWIP(ethernet, client0)
-    sDDFLWIP(ethernet, client1)
+    for client, copier in (
+        (client0, client0_net_copier),
+        (client1, client1_net_copier),
+    ):
+        serial.add_client(client)
+        timer.add_client(client)
+        ethernet.add_client(client, copier=copier)
+        # add LWIPs. Don't need to store subsystem object, it registers with Acacia at init
+        sDDFLWIP(ethernet, client)
 
     # Sort pds into cores, ensure all PDs have a core allocation
     pds_per_core = {}
@@ -343,34 +167,40 @@ def generate(
         core_objs[i]["core"] = core
 
         # Create benchmark and idle PDs for each active core
-        core_objs[i]["idle_elf"] = copy_elf("idle", "idle", core)
-        core_objs[i]["idle_pd"] = ProtectionDomain(
+        core_objs[i]["idle"] = ProtectionDomain(
             sdf,
             f"bench_idle{core}",
-            core_objs[i]["idle_elf"],
+            "idle.elf",
             priority=1,
             cpu=core,
         )
 
-        core_objs[i]["bench_elf"] = copy_elf("benchmark", "benchmark", core)
-        core_objs[i]["bench_pd"] = ProtectionDomain(
-            sdf, f"bench{core}", core_objs[i]["bench_elf"], priority=254, cpu=core
+        core_objs[i]["bench"] = ProtectionDomain(
+            sdf, f"bench{core}", "benchmark.elf", priority=254, cpu=core
         )
 
         # Benchmark PD requires serial output
-        serial.add_client(core_objs[i]["bench_pd"], override_prio_check=True)
+        serial.add_client(core_objs[i]["bench"], override_prio_check=True)
 
         # Create formatted list of children for benchmark PD
         core_objs[i]["children"] = []
         for pd in pds_per_core[core]:
-            child_id = core_objs[i]["bench_pd"].add_child_pd(pd)
-            core_objs[i]["children"].append((child_id, pd.name))
+            child_id = core_objs[i]["bench"].add_child_pd(pd)
+            core_objs[i]["children"].append(
+                ConfigStruct(
+                    fields={
+                        "name": pd.name,
+                        "child_id": child_id,
+                    },
+                    type_name="benchmark_child_config_t",
+                )
+            )
 
         # Create benchmark to idle init channel
         core_objs[i]["init_ch"] = Channel(
             sdf,
-            Channel.End(core_objs[i]["idle_pd"]),
-            Channel.End(core_objs[i]["bench_pd"]),
+            Channel.End(core_objs[i]["idle"]),
+            Channel.End(core_objs[i]["bench"]),
         )
 
         # Create benchmarking start and stop channels
@@ -379,113 +209,126 @@ def generate(
             core_objs[i]["start_ch"] = Channel(
                 sdf,
                 Channel.End(client0, can_notify=True),
-                Channel.End(core_objs[i]["bench_pd"], can_notify=True),
+                Channel.End(core_objs[i]["bench"], can_notify=True),
             )
             core_objs[i]["stop_ch"] = Channel(
                 sdf,
                 Channel.End(client0, can_notify=True),
-                Channel.End(core_objs[i]["bench_pd"], can_notify=True),
+                Channel.End(core_objs[i]["bench"], can_notify=True),
             )
         else:
             # Other cores are notified by benchmark PD on previous core
             core_objs[i]["start_ch"] = Channel(
                 sdf,
-                Channel.End(core_objs[i - 1]["bench_pd"], can_notify=True),
-                Channel.End(core_objs[i]["bench_pd"], can_notify=True),
+                Channel.End(core_objs[i - 1]["bench"], can_notify=True),
+                Channel.End(core_objs[i]["bench"], can_notify=True),
             )
             core_objs[i]["stop_ch"] = Channel(
                 sdf,
-                Channel.End(core_objs[i - 1]["bench_pd"], can_notify=True),
-                Channel.End(core_objs[i]["bench_pd"], can_notify=True),
+                Channel.End(core_objs[i - 1]["bench"], can_notify=True),
+                Channel.End(core_objs[i]["bench"], can_notify=True),
             )
 
         # Add cycle counter memory region for idle to share counts with benchmarking client
         cycle_counters_mr = MemoryRegion(sdf, f"cycle_counters{core}", 0x1000)
-        core_objs[i]["idle_pd"].add_map(Map(cycle_counters_mr, 0x5_000_000, "rw"))
+        core_objs[i]["idle"].add_map(Map(cycle_counters_mr, 0x5_000_000, "rw"))
         client0.add_map(Map(cycle_counters_mr, 0x20_000_000 + 0x1000 * i, "r"))
 
         # Create configuration structures to be serialised
-        # TODO: replace end ID with explicit `ch_for_pd` call
-        core_objs[i]["idle_config"] = BenchmarkIdleConfig(
-            0x5_000_000, core_objs[i]["init_ch"].end_a.ch_id
+        sdf.add_freestanding_config_struct(
+            ConfigStruct(
+                fields={
+                    "cycle_counters": 0x5_000_000,
+                    "init_channel": core_objs[i]["init_ch"].id_for_pd(
+                        core_objs[i]["idle"]
+                    ),
+                },
+                type_name="benchmark_idle_config_t",
+                section_name="benchmark_config",
+                pd=core_objs[i]["idle"],
+            )
         )
+
         if i == 0:
             # We first create a config for the benchmarking client
-            bench_client_config = BenchmarkClientConfig(
-                core_objs[i]["start_ch"].end_a.ch_id,
-                core_objs[i]["stop_ch"].end_a.ch_id,
-                list(((0x20_000_000 + 0x1000 * i) for i in range(num_cores))),
+            sdf.add_freestanding_config_struct(
+                ConfigStruct(
+                    fields={
+                        "start_ch": core_objs[i]["start_ch"].id_for_pd(client0),
+                        "stop_ch": core_objs[i]["stop_ch"].id_for_pd(client0),
+                        "num_cores": num_cores,
+                        "core_ccounts": list(
+                            ((0x20_000_000 + 0x1000 * i) for i in range(num_cores))
+                        ),
+                    },
+                    type_name="benchmark_client_config_t",
+                    section_name="benchmark_client_config",
+                    pd=client0,
+                )
             )
         else:
             # Then we create the config for the benchmark PD on the previous core
-            core_objs[i - 1]["bench_config"] = BenchmarkConfig(
-                core_objs[i - 1]["start_ch"].end_b.ch_id,
-                core_objs[i]["start_ch"].end_a.ch_id,
-                core_objs[i - 1]["stop_ch"].end_b.ch_id,
-                core_objs[i]["stop_ch"].end_a.ch_id,
-                core_objs[i - 1]["init_ch"].end_b.ch_id,
-                core_objs[i - 1]["core"],
-                False,
-                core_objs[i - 1]["children"],
-                pmu_event_ids,
+            sdf.add_freestanding_config_struct(
+                ConfigStruct(
+                    fields={
+                        "rx_start_ch": core_objs[i - 1]["start_ch"].id_for_pd(
+                            core_objs[i - 1]["bench"]
+                        ),
+                        "tx_start_ch": core_objs[i]["start_ch"].id_for_pd(
+                            core_objs[i - 1]["bench"]
+                        ),
+                        "rx_stop_ch": core_objs[i - 1]["stop_ch"].id_for_pd(
+                            core_objs[i - 1]["bench"]
+                        ),
+                        "tx_stop_ch": core_objs[i]["stop_ch"].id_for_pd(
+                            core_objs[i - 1]["bench"]
+                        ),
+                        "init_ch": core_objs[i - 1]["init_ch"].id_for_pd(
+                            core_objs[i - 1]["bench"]
+                        ),
+                        "core": core_objs[i - 1]["core"],
+                        "last_core": False,
+                        "num_children": len(core_objs[i - 1]["children"]),
+                        "children": core_objs[i - 1]["children"],
+                        "pmu_events": pmu_event_ids,
+                        "num_pmu_events": len(pmu_event_ids),
+                    },
+                    type_name="benchmark_config_t",
+                    section_name="benchmark_config",
+                    pd=core_objs[i - 1]["bench"],
+                )
             )
 
     # Finally create the last benchmark PD config
-    core_objs[num_cores - 1]["bench_config"] = BenchmarkConfig(
-        core_objs[num_cores - 1]["start_ch"].end_b.ch_id,
-        0,
-        core_objs[num_cores - 1]["stop_ch"].end_b.ch_id,
-        0,
-        core_objs[num_cores - 1]["init_ch"].end_b.ch_id,
-        core_objs[num_cores - 1]["core"],
-        True,
-        core_objs[num_cores - 1]["children"],
-        pmu_event_ids,
+    sdf.add_freestanding_config_struct(
+        ConfigStruct(
+            fields={
+                "rx_start_ch": core_objs[num_cores - 1]["start_ch"].id_for_pd(
+                    core_objs[num_cores - 1]["bench"]
+                ),
+                "tx_start_ch": 0,
+                "rx_stop_ch": core_objs[num_cores - 1]["stop_ch"].id_for_pd(
+                    core_objs[num_cores - 1]["bench"]
+                ),
+                "tx_stop_ch": 0,
+                "init_ch": core_objs[num_cores - 1]["init_ch"].id_for_pd(
+                    core_objs[num_cores - 1]["bench"]
+                ),
+                "core": core_objs[num_cores - 1]["core"],
+                "last_core": True,
+                "num_children": len(core_objs[num_cores - 1]["children"]),
+                "children": core_objs[num_cores - 1]["children"],
+                "pmu_events": pmu_event_ids,
+                "num_pmu_events": len(pmu_event_ids),
+            },
+            type_name="benchmark_config_t",
+            section_name="benchmark_config",
+            pd=core_objs[num_cores - 1]["bench"],
+        )
     )
 
-    # todo: replace all of these monsters with config structs
-    with open(f"{output_dir}/benchmark_client_config.data", "wb+") as f:
-        f.write(bench_client_config.serialise())
-    update_elf_section(
-        client0_elf, "benchmark_client_config", "benchmark_client_config"
-    )
-
-    # Below expects config structs to exist, so make them
-    sdf.make_config_structs(dump=True)
-
-    # Patch in timer for rpi4b
-    if board.name == "rpi4b_1gb":
-        update_elf_section(
-            ethernet.driver.prog_image,
-            "timer_client_config",
-            "eth_driver_timer_client_config",
-        )
-    update_elf_section(
-        client0_elf, "benchmark_client_config", "benchmark_client_config"
-    )
-
-    for i in range(num_cores):
-        core = core_objs[i]["core"]
-        update_elf_section(
-            core_objs[i]["bench_elf"],
-            "serial_client_config",
-            "serial_client_bench",
-            core,
-        )
-
-        with open(f"{output_dir}/benchmark{core}_benchmark_config.data", "wb+") as f:
-            f.write(core_objs[i]["bench_config"].serialise())
-        update_elf_section(
-            core_objs[i]["bench_elf"], "benchmark_config", "benchmark_config", core
-        )
-
-        with open(f"{output_dir}/idle{core}_benchmark_config.data", "wb+") as f:
-            f.write(core_objs[i]["idle_config"].serialise())
-        update_elf_section(
-            core_objs[i]["idle_elf"], "benchmark_config", "benchmark_idle_config", core
-        )
-
-    sdf.write_xml_file(f"{output_dir}/{sdf_file}")
+    out_file = f"{output_dir}/{sdf_file}"
+    sdf.write_xml_and_config(out_file)
 
 
 # ARM PMU event identifier dictionary:
@@ -530,7 +373,6 @@ if __name__ == "__main__":
     parser.add_argument("--board", required=True, choices=[b.name for b in BOARDS])
     parser.add_argument("--output", required=True)
     parser.add_argument("--sdf", required=True)
-    parser.add_argument("--objcopy", required=True)
     parser.add_argument("--smp", required=True)
     parser.add_argument("--bench_pmu_events", required=False)
 
@@ -543,9 +385,6 @@ if __name__ == "__main__":
     else:
         dtb = None
     sdf = System(board.arch, board.paddr_top, dtb)
-
-    global obj_copy
-    obj_copy = args.objcopy
 
     with open(args.smp, "r") as core_alloc:
         core_dict = json.load(core_alloc)

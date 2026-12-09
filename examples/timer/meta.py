@@ -17,9 +17,8 @@ def generate(sdf_file: str, output_dir: str):
     timer = sDDFTimer(sdf, board.timer.compatible, board.timer.node_path)
     timer.add_client(client)
 
-    sdf.make_config_structs()
     out_file = f"{output_dir}/{sdf_file}"
-    sdf.write_xml_file(out_file)
+    sdf.write_xml_and_config(out_file)
 
 
 if __name__ == "__main__":

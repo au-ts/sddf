@@ -12,8 +12,8 @@ from acacia_sddf import BOARDS, sDDFSerial
 
 
 def generate(sdf_file: str, output_dir: str):
-    client0 = ProtectionDomain(sdf, "client0", "client0.elf", priority=1)
-    client1 = ProtectionDomain(sdf, "client1", "client1.elf", priority=1)
+    client0 = ProtectionDomain(sdf, "client0", "client.elf", priority=1)
+    client1 = ProtectionDomain(sdf, "client1", "client.elf", priority=1)
 
     serial = sDDFSerial(
         sdf,
@@ -29,9 +29,8 @@ def generate(sdf_file: str, output_dir: str):
     for pd in [client0, client1]:
         serial.add_client(pd)
 
-    sdf.make_config_structs()
     out_file = f"{output_dir}/{sdf_file}"
-    sdf.write_xml_file(out_file)
+    sdf.write_xml_and_config(out_file)
 
 
 if __name__ == "__main__":
