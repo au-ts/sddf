@@ -409,6 +409,9 @@ void init(void)
 #if !defined(CONFIG_ARCH_X86_64)
     assert(device_resources.num_irqs == 1);
     assert(device_resources.num_regions == 2);
+
+    // All virtIO queues and headers should fit within our DMA region
+    assert(HW_RING_SIZE <= device_resources.regions[1].region.size);
 #endif
 
 // @billn fix ridiculousness

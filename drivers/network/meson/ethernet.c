@@ -265,9 +265,6 @@ static void eth_setup(void)
     uint32_t l = eth_mac->macaddr0lo;
     uint32_t h = eth_mac->macaddr0hi;
 
-    assert((device_resources.regions[1].io_addr & 0xFFFFFFFF) == device_resources.regions[1].io_addr);
-    assert((device_resources.regions[2].io_addr & 0xFFFFFFFF) == device_resources.regions[2].io_addr);
-
     rx.descr = (volatile struct descriptor *)device_resources.regions[1].region.vaddr;
     tx.descr = (volatile struct descriptor *)device_resources.regions[2].region.vaddr;
     rx.capacity = RX_COUNT;
@@ -315,9 +312,20 @@ void init(void)
     assert(device_resources_check_magic(&device_resources));
     assert(device_resources.num_irqs == 1);
     assert(device_resources.num_regions == 3);
+
     // All buffers should fit within our DMA region
     assert(RX_COUNT * sizeof(struct descriptor) <= device_resources.regions[1].region.size);
     assert(TX_COUNT * sizeof(struct descriptor) <= device_resources.regions[2].region.size);
+
+    // IO address of all descriptors must be 32-bit
+    uintptr_t rx_first_desc_io_addr = device_resources.regions[1].io_addr;
+    uintptr_t rx_last_desc_io_addr = rx_first_desc_io_addr + RX_COUNT * sizeof(struct descriptor) - 1;
+    assert(rx_first_desc_io_addr < UINT32_MAX);
+    assert(rx_last_desc_io_addr <= UINT32_MAX);
+    uintptr_t tx_first_desc_io_addr = device_resources.regions[2].io_addr;
+    uintptr_t tx_last_desc_io_addr = tx_first_desc_io_addr + TX_COUNT * sizeof(struct descriptor) - 1;
+    assert(tx_first_desc_io_addr < UINT32_MAX);
+    assert(tx_last_desc_io_addr <= UINT32_MAX);
 
     eth_setup();
 
