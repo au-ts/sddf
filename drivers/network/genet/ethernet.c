@@ -327,7 +327,7 @@ static void eth_setup(void)
     mbox[7] = MBOX_TAG_LAST;
 
     // 0x8 is the channel identifier for Property Tags
-    unsigned int r = device_resources.regions[3].io_addr | 0x8;
+    unsigned int r = device_resources.regions[1].io_addr | 0x8;
     /* wait until we can write to the mailbox */
     while (mbox_regs->status & MBOX_FULL);
     // write the address of our message to the mailbox with channel identifier
@@ -464,7 +464,7 @@ uint32_t rpi4_get_cpu_frequency()
     mbox[6] = MBOX_TAG_LAST;                       // End tag
 
     // 0x8 is the channel identifier for Property Tags
-    unsigned int r = device_resources.regions[3].io_addr | 0x8;
+    unsigned int r = device_resources.regions[1].io_addr | 0x8;
     /* wait until we can write to the mailbox */
     while (mbox_regs->status & MBOX_FULL);
     // write the address of our message to the mailbox with channel identifier
@@ -498,7 +498,7 @@ void rpi4_set_cpu_frequency(uint32_t freq)
     mbox[7] = MBOX_TAG_LAST;                       // End tag
 
     // 0x8 is the channel identifier for Property Tags
-    unsigned int r = device_resources.regions[3].io_addr | 0x8;
+    unsigned int r = device_resources.regions[1].io_addr | 0x8;
     /* wait until we can write to the mailbox */
     while (mbox_regs->status & MBOX_FULL);
     // write the address of our message to the mailbox with channel identifier
@@ -520,7 +520,7 @@ void rpi4_set_cpu_frequency(uint32_t freq)
 void init(void)
 {
     mbox_regs = (struct mbox_regs *)0x3000880;
-    mbox = device_resources.regions[3].region.vaddr;
+    mbox = device_resources.regions[1].region.vaddr;
 
     net_queue_init(&rx_queue, config.virt_rx.free_queue.vaddr, config.virt_rx.active_queue.vaddr,
                    config.virt_rx.num_buffers);
