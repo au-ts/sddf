@@ -142,6 +142,11 @@ class sDDFDriverClass(Subsystem):
                         cached=region.cached,
                     )
             else:
+                paddr = None
+                # hifive_p550 ethernet
+                if self.dtb_node.path == "/soc/ethernet@50400000":
+                    paddr = dict(device_tx_ring=0x593f0000, device_rx_ring=0x593f8000).get(region.name)
+
                 # This is a physical region that needs an arbitrary paddr. We make it now
                 # and acacia assigns a paddr upon calling `System.assemble`. We make the
                 # config structs in `generate_config_structs` - Acacia only calls it AFTER
@@ -152,6 +157,7 @@ class sDDFDriverClass(Subsystem):
                     region.size,
                     physical=True,
                     cached=region.cached,
+                    paddr=paddr,
                 )
                 d_reg_offset = 0
 
