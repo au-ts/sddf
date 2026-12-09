@@ -10,7 +10,7 @@
             {
                 "name": "regs",
                 "perms": "rw",
-                "size": 65536,
+                "size": 8192,
                 "dt_index": 0
             },
             {

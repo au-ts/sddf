@@ -276,7 +276,7 @@ static void handle_irq()
  * the EEPROM.
  * See https://github.com/au-ts/sddf/issues/437 for more details.
  */
-#if defined(CONFIG_PLAT_IMX8MP_EVK) || defined(CONFIG_PLAT_RK3568)
+#if defined(CONFIG_PLAT_IMX8MP_EVK) || defined(CONFIG_PLAT_RK3568) || defined(CONFIG_PLAT_FIREFLY_AIBOX_K3)
 #define USE_MAC_ADDR_REGS 1
 #elif defined(CONFIG_PLAT_STAR64)
 #define USE_MAC_ADDR_REGS 0

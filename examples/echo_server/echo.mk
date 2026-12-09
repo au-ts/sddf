@@ -27,7 +27,8 @@ SUPPORTED_BOARDS := \
 			star64 \
 			x86_64_generic \
 			rpi4b_1gb \
-			zcu102
+			zcu102 \
+			firefly_aibox_k3
 
 TOOLCHAIN ?= clang
 MICROKIT_CONFIG ?= debug
