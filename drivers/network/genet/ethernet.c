@@ -519,6 +519,9 @@ void rpi4_set_cpu_frequency(uint32_t freq)
 
 void init(void)
 {
+    // Device region must fit NIC reg
+    assert(sizeof(struct genet_regs) <= device_resources.regions[0].region.size);
+
     mbox_regs = (struct mbox_regs *)0x3000880;
     mbox = device_resources.regions[1].region.vaddr;
 
