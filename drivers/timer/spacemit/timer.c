@@ -75,13 +75,28 @@ static inline void turn_counter_off(void)
     /* Then, from that section:
      * > Changes do not take effect immediately because of
      *   synchronization across clock domains.
-     * So we will need to wait for 2 clock cycles. Because otherwise, we would re-enable too fast
+     * So we will need to wait for the counter to stop. Because otherwise, we would re-enable too fast
      * and the counter will never properly restart from zero. */
-    uint64_t sys_count_now = read_sys_counter();
-    uint64_t wait_until_sys_count = sys_count_now + period_transform(2, CONFIG_TIMER_FREQUENCY, TIMER_CLK_FREQ);
-    while (sys_count_now < wait_until_sys_count) {
-        sys_count_now = read_sys_counter();
-    }
+    uint32_t cycles_waited = 0;
+    uint32_t count_before, count_after;
+    do {
+        count_before = read_counter();
+        uint64_t sys_count_now = read_sys_counter();
+        /* We wait for 2 periods, because integer maths round down, and we don't want to read the before and after
+         * during a clock cycle which would make it seems like the counter stopped. */
+        uint64_t wait_until_sys_count = sys_count_now + period_transform(2, CONFIG_TIMER_FREQUENCY, TIMER_CLK_FREQ);
+        while (sys_count_now < wait_until_sys_count) {
+            sys_count_now = read_sys_counter();
+        }
+
+        cycles_waited++;
+        if (cycles_waited > 10) {
+            LOG_TIMER_DRIVER_ERR("counter did not stop!\n");
+            break;
+        }
+
+        count_after = read_counter();
+    } while (count_before != count_after);
 }
 
 static inline void turn_counter_on(void)
