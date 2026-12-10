@@ -56,22 +56,6 @@ static inline void turn_interrupt_on(void)
     *REG_PTR(TIMER_INT_ENABLE_OFF) = 0x1;
 }
 
-static inline void turn_counter_off(void)
-{
-    /* Section 16.3.4.1. Timer Count Enable Register */
-    *REG_PTR(TIMER_COUNT_ENABLE_OFF) = 0x0;
-
-    /* Then, from that section:
-     * > Changes do not take effect immediately because of
-     *   synchronization across clock domains. */
-    for (volatile int i = 0; i < 100000; i++); // @billn de-sus-ify
-}
-
-static inline void turn_counter_on(void)
-{
-    *REG_PTR(TIMER_COUNT_ENABLE_OFF) = 0x1;
-}
-
 static inline uint32_t read_counter(void)
 {
     return *REG_PTR(TIMER_COUNT_OFF);
@@ -81,6 +65,29 @@ static inline uint64_t read_sys_counter() {
     uint64_t value;
     asm volatile("rdtime %0" : "=r"(value));
     return value;
+}
+
+static inline void turn_counter_off(void)
+{
+    /* Section 16.3.4.1. Timer Count Enable Register */
+    *REG_PTR(TIMER_COUNT_ENABLE_OFF) = 0x0;
+
+    /* Then, from that section:
+     * > Changes do not take effect immediately because of
+     *   synchronization across clock domains.
+     * So we will need to wait for 2 clock cycles. Because otherwise, we would re-enable too fast
+     * and the counter will never properly restart from zero. */
+    uint64_t sys_count_now = read_sys_counter();
+    uint64_t wait_until_sys_count = sys_count_now + period_transform(2, CONFIG_TIMER_FREQUENCY, TIMER_CLK_FREQ);
+    while (sys_count_now < wait_until_sys_count) {
+        sys_count_now = read_sys_counter();
+    }
+}
+
+static inline void turn_counter_on(void)
+{
+    /* Note that the counter will be restarted from the "preload value". Which is zero on reset. */
+    *REG_PTR(TIMER_COUNT_ENABLE_OFF) = 0x1;
 }
 
 static inline uint64_t get_sys_ticks_in_ns(void)
