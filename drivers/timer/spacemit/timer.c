@@ -20,8 +20,6 @@ __attribute__((__section__(".device_resources"))) device_resources_t device_reso
 
 sddf_channel timeout_irq;
 
-
-
 #define MAX_TIMEOUTS SDDF_TIMER_MAX_CLIENTS
 static uint64_t timeouts[MAX_TIMEOUTS];
 
@@ -40,13 +38,7 @@ static volatile uint8_t *timer_regs;
 
 #define REG_PTR(off) ((volatile uint32_t *)((timer_regs) + (off)))
 
-static inline void clear_timer_status(void)
-{
-    /* Section 16.3.4.10. Timer Status Register
-     * > They are cleared by writing a logical one to the corresponding bit position of TICLRn.
-     */
-    *REG_PTR(TIMER_STATUS_OFF) = BIT(0);
-}
+static volatile uintptr_t apb_ctrl;
 
 static inline void acknowledge_irq(void)
 {
@@ -57,8 +49,7 @@ static inline void acknowledge_irq(void)
 
 static inline void turn_interrupt_off(void)
 {
-    /* Section 16.3.4.8. Timer Interrupt Enable Register
-     * Interrupts off. */
+    /* Section 16.3.4.8. Timer Interrupt Enable Register */
     *REG_PTR(TIMER_INT_ENABLE_OFF) = 0x0;
 }
 
@@ -67,23 +58,51 @@ static inline void turn_interrupt_on(void)
     *REG_PTR(TIMER_INT_ENABLE_OFF) = 0x1;
 }
 
-static uint64_t read_sys_counter() {
+static inline void turn_counter_off(void)
+{
+    /* Section 16.3.4.1. Timer Count Enable Register */
+    *REG_PTR(TIMER_COUNT_ENABLE_OFF) = 0x0;
+
+    /* Then, from that section:
+     * > Changes do not take effect immediately because of
+     *   synchronization across clock domains. */
+    for (volatile int i = 0; i < 100000; i++); // @billn de-sus-ify
+}
+
+static inline void turn_counter_on(void)
+{
+    *REG_PTR(TIMER_COUNT_ENABLE_OFF) = 0x1;
+}
+
+static inline uint32_t read_counter(void)
+{
+    return *REG_PTR(TIMER_COUNT_OFF);
+}
+
+static inline uint64_t read_sys_counter() {
     uint64_t value;
     asm volatile("rdtime %0" : "=r"(value));
     return value;
 }
 
-static inline uint64_t get_ticks_in_ns(void)
+static inline uint64_t get_sys_ticks_in_ns(void)
 {
-    return ticks_to_ns(read_sys_counter(), 24000000);
+    return ticks_to_ns(read_sys_counter(), CONFIG_TIMER_FREQUENCY);
 }
 
 void set_timeout(uint64_t ns)
 {
-    uint32_t curr_tick = *REG_PTR(TIMER_COUNT_OFF);
-    uint64_t ticks_delta = MAX(ns_to_ticks(ns, 12800000), BIT(32) - 1);
-    uint32_t target_tick = curr_tick + ticks_delta;
-    *REG_PTR(TIMER_MATCH_OFF) = target_tick;
+    turn_counter_off();
+                                /* Max to prevent setting a comparator of zero
+                                 * incase the requested timeout is below the resolution
+                                 * of the counter */
+    *REG_PTR(TIMER_MATCH_OFF) = MAX(
+                                    /* Min to prevent a long time out overflowing the
+                                     * the 32-bit register. */
+                                    MIN(ns_to_ticks(ns, 32768), BIT(32) - 1), 1
+                                );
+    turn_interrupt_on();
+    turn_counter_on();
 }
 
 static void process_timeouts(uint64_t curr_time)
@@ -122,13 +141,32 @@ void init()
 
     timer_regs = device_resources.regions[0].region.vaddr;
 
-    /* Section 16.3.4.1. Timer Count Enable Register
-     * Disable the timers */
-    *REG_PTR(TIMER_COUNT_ENABLE_OFF) = 0x0;
+    turn_counter_off();
+
+    /* The vendor's U-Boot does not set up the clock for the peripheral timer
+     * block that we use here, so we need to set it up ourselves.
+     * From the `timer@d4016000` node in DT, its clocks point to phandle <0x82>,
+     * which is the APB clock controller `system-controller@d4015000`.
+     *
+     * Looking up "d4015000" in the manual points to section "17.4.1. Module Base Address",
+     * matching row "APBCLOCK". Looking up that string points to section "17.4.2.3. APBCLOCK".
+     * What we are interested in is under table "CLOCK/RESET CONTROL REGISTER FOR TIMER" of
+     * section 17.4.2.3. The registers are in blocks for each of the timer block:
+     * > Offset:0x34/0x44/0x11C/0x120/0x124/0x128/0x12C/0x130
+     *
+     * The DTS in sDDF and seL4 is a decompiled DTB, so it lost the clk original #define.
+     * But if we look at the original k3.dtsi from the vendor SDK, we see that
+     * this timer rely on `CLK_APBC_TIMERS1`. Since the timer blocks are indexed from zero,
+     * offset 0x44 is what we will be interested in.
+     * */
+    uint32_t *timer_clk_ctrl = (uint32_t *)(apb_ctrl + 0x44);
+    *timer_clk_ctrl = BIT(0) /* Timers APB Bus Clock Enable */ |
+                      BIT(1) /* Timers Functional Clock Enable */
+                      /* Leave FNCLKSEL at 0 for 12.8 MHz clk */;
 
     /* Section 16.3.4.4. Timer Clock Control Register
-     * Select "fast clock" for timer #0 */
-    *REG_PTR(TIMER_CLOCK_CTRL_OFF) = 0x3;
+     * Select 32khz clk */
+    *REG_PTR(TIMER_CLOCK_CTRL_OFF) = 0x1;
 
     /* Section 16.3.4.2. Timer Count Mode Register
      * Select "free run" for timer #0 */
@@ -136,11 +174,7 @@ void init()
 
     turn_interrupt_off();
     acknowledge_irq();
-    clear_timer_status();
-
-    /* Turn on timer 0, it will count and wrap, but no interrupt
-     * until we need it */
-    *REG_PTR(TIMER_COUNT_ENABLE_OFF) = 0x1;
+    turn_counter_on();
 
     timeout_irq = device_resources.irqs[0].id;
 }
@@ -150,8 +184,8 @@ void notified(sddf_channel ch)
     if (ch == timeout_irq) {
         /* acknowledge the interrupt and disable the timer */
         acknowledge_irq();
-        clear_timer_status();
-        process_timeouts(get_ticks_in_ns());
+        turn_interrupt_off();
+        process_timeouts(get_sys_ticks_in_ns());
     } else {
         LOG_TIMER_DRIVER_ERR("unexpected notification from channel %u\n", ch);
     }
@@ -162,11 +196,11 @@ seL4_MessageInfo_t protected(sddf_channel ch, seL4_MessageInfo_t msginfo)
 {
     switch (seL4_MessageInfo_get_label(msginfo)) {
     case SDDF_TIMER_GET_TIME: {
-        sddf_set_mr(0, get_ticks_in_ns());
+        sddf_set_mr(0, get_sys_ticks_in_ns());
         return seL4_MessageInfo_new(0, 0, 0, 1);
     }
     case SDDF_TIMER_SET_TIMEOUT: {
-        uint64_t curr_time = get_ticks_in_ns();
+        uint64_t curr_time = get_sys_ticks_in_ns();
         uint64_t offset_ns = (uint64_t)(sddf_get_mr(0));
         timeouts[ch - device_resources.num_irqs] = curr_time + offset_ns;
         process_timeouts(curr_time);

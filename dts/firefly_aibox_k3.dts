@@ -7205,6 +7205,7 @@
 			};
 		};
 
+		/*
 		timer@d4016000 {
 			compatible = "spacemit,soc-timer";
 			reg = <0x00 0xd4016000 0x00 0xc8>;
@@ -7225,6 +7226,26 @@
 				spacemit,timer-counter-id = <0x00>;
 				status = "okay";
 			};
+		};
+		*/
+
+		/* @billn Above mangled to below, Acacia can't handle interrupt in child node rn */
+
+		timer@d4016000 {
+			compatible = "spacemit,soc-timer";
+			reg = <0x00 0xd4016000 0x00 0xc8>;
+			spacemit,timer-id = <0x00>;
+			spacemit,timer-fastclk-frequency = <0xf4240>;
+			spacemit,timer-apb-frequency = <0x61a8000>;
+			spacemit,timer-frequency = <0xf4240>;
+			clocks = <0x82 0x58 0x82 0x60>;
+			clock-names = "func", "bus";
+			resets = <0x82 0x2b>;
+			status = "okay";
+			interrupts = <0x1a 0x04>;
+			interrupt-parent = <0x83>;
+			spacemit,timer-broadcast;
+			spacemit,timer-counter-id = <0x00>;
 		};
 
 		rtc@d4010000 {

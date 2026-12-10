@@ -10,7 +10,7 @@ else
   include ${SDDF}/drivers/serial/ns16550a/serial_driver.mk
 endif
 
-include ${SDDF}/drivers/timer/imx/timer_driver.mk
+include ${SDDF}/drivers/timer/spacemit/timer_driver.mk
 
 ETH_DRIV := eth_driver_dwmac-5.10a.elf
 include ${SDDF}/drivers/network/dwmac-5.10a/eth_driver.mk

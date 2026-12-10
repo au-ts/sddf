@@ -34,7 +34,7 @@ BOARDS: list[Board] = [
         arch=riscv64,
         paddr_top=0x9_0000_0000,
         serial=DriverDouble("spacemit,k1-uart", "soc/serial@d4017000"),
-        timer=DriverDouble("spacemit-k1,wdt", "soc/watchdog@d4014000"),
+        timer=DriverDouble("spacemit,soc-timer", "soc/timer@d4016000"),
         ethernet=DriverDouble("snps,dwmac-5.10a", "soc/ethernet@cac82000"),
     ),
     Board(

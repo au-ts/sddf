@@ -1,6 +1,6 @@
 {
     "compatible": [
-        "spacemit-k1,wdt"
+        "spacemit,soc-timer"
     ],
     "resources": {
         "regions": [
