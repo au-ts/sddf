@@ -25,17 +25,15 @@ static uint64_t timeouts[MAX_TIMEOUTS];
 
 #define TIMER_COUNT_ENABLE_OFF  0x0
 #define TIMER_COUNT_MODE_OFF    0x4
-#define TIMER_COUNT_RESTART_OFF 0x8
 #define TIMER_CLOCK_CTRL_OFF    0xC
 #define TIMER_MATCH_OFF         0x10
-#define TIMER_PRELOAD_CTRL_OFF  0x50
 #define TIMER_INT_ENABLE_OFF    0x60
 #define TIMER_INT_CLEAR_OFF     0x70
-#define TIMER_STATUS_OFF        0x80
 #define TIMER_COUNT_OFF         0x90
 
-static volatile uint8_t *timer_regs;
+#define TIMER_CLK_FREQ 3000000 /* See init() for source */
 
+static volatile uint8_t *timer_regs;
 #define REG_PTR(off) ((volatile uint32_t *)((timer_regs) + (off)))
 
 static volatile uintptr_t apb_ctrl;
@@ -44,7 +42,7 @@ static inline void acknowledge_irq(void)
 {
     /* 16.3.4.9. Timer Interrupt Clear Register
      * > The interrupt is cleared by writing to the respective bit position.*/
-    *REG_PTR(TIMER_INT_CLEAR_OFF) = 0x7;
+    *REG_PTR(TIMER_INT_CLEAR_OFF) = 0x1;
 }
 
 static inline void turn_interrupt_off(void)
@@ -99,7 +97,8 @@ void set_timeout(uint64_t ns)
     *REG_PTR(TIMER_MATCH_OFF) = MAX(
                                     /* Min to prevent a long time out overflowing the
                                      * the 32-bit register. */
-                                    MIN(ns_to_ticks(ns, 32768), BIT(32) - 1), 1
+                                    MIN(ns_to_ticks(ns, TIMER_CLK_FREQ), BIT(32) - 1),
+                                    1
                                 );
     turn_interrupt_on();
     turn_counter_on();
@@ -159,14 +158,15 @@ void init()
      * this timer rely on `CLK_APBC_TIMERS1`. Since the timer blocks are indexed from zero,
      * offset 0x44 is what we will be interested in.
      * */
-    uint32_t *timer_clk_ctrl = (uint32_t *)(apb_ctrl + 0x44);
-    *timer_clk_ctrl = BIT(0) /* Timers APB Bus Clock Enable */ |
-                      BIT(1) /* Timers Functional Clock Enable */
-                      /* Leave FNCLKSEL at 0 for 12.8 MHz clk */;
+    volatile uint32_t *timer_clk_ctrl = (uint32_t *)(apb_ctrl + 0x44);
+    *timer_clk_ctrl = BIT(0) /* FNCLK: Timers APB Bus Clock Enable */ |
+                      BIT(1) /* APBCLK: Timers Functional Clock Enable */ |
+                      (0x3 << 4) /* FNCLKSEL: select 3 MHz clk */;
+    /* The clk maxs out at 12.8 MHz, but to reach that clk we need to set up upstream clks. */
 
     /* Section 16.3.4.4. Timer Clock Control Register
-     * Select 32khz clk */
-    *REG_PTR(TIMER_CLOCK_CTRL_OFF) = 0x1;
+     * Select use clk from APB rather than the 32k crystal. */
+    *REG_PTR(TIMER_CLOCK_CTRL_OFF) = 0x0;
 
     /* Section 16.3.4.2. Timer Count Mode Register
      * Select "free run" for timer #0 */
