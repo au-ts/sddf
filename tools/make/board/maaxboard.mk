@@ -21,3 +21,4 @@ endif
 
 include ${SDDF}/drivers/timer/imx/timer_driver.mk
 include ${SDDF}/drivers/i2c/imx/i2c_driver.mk
+include ${SDDF}/drivers/sensor/tmu/imx8mq/tmu_driver.mk
