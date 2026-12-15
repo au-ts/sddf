@@ -1,6 +1,7 @@
 # Copyright 2026, UNSW
 # SPDX-License-Identifier: BSD-2-Clause
 
+import re
 import secrets
 from dataclasses import dataclass
 from typing import Dict, List, Optional
@@ -34,39 +35,31 @@ from .utility import is_pow_2, next_pow_2
 NET_MAGIC = "sDDF" + chr(0x5)
 NET_BUFFER_SIZE = 2048
 
+# mac address regex that permits colon and dash separators
+MAC_ADDR_RE = re.compile("^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$")
+
 
 class sDDFMAC:
-    def __init__(self, mac: str | List[int]):
-        if type(mac) is str:
-            self.mac = self._parse_mac_addr(mac)
-        elif type(mac) is list:
-            for n in mac:
-                if t := type(n) != int:
-                    raise TypeError(f"MACs must be made of int not {t}")
-                if n < 0 or n > 255:
-                    raise ValueError("MAC bytes cannot be wider than 0xff!")
-            self.mac = mac
-        else:
-            raise TypeError("Invalid type to create MAC!")
+    def __init__(self, mac: str):
+        if not isinstance(mac, str):
+            raise TypeError(
+                f"expected MAC address to be of type str not: {type(mac).__name__}"
+            )
 
-        if len(self.mac) != 6:
-            raise RuntimeError(f"Invalid MAC address: {self}")
+        if not MAC_ADDR_RE.fullmatch(mac):
+            raise ValueError(f"Invalid MAC address: {mac!r}")
 
-    def _parse_mac_addr(self, mac_str: str) -> List[int]:
-        try:
-            return [int(p, 16) for p in mac_str]
-        except ValueError:
-            raise RuntimeError(f"Invalid MAC address: {mac_str}")
+        self.mac = [int(octet, 16) for octet in mac.replace("-", ":").split(":")]
 
     def as_config_struct(self) -> ConfigStruct:
         return ConfigStruct({"addr": self.mac}, type_name="mac_addr_t")
 
     def __repr__(self) -> str:
-        return f"<sDDFMAC {':'.join(self.mac)}>"
+        return f"<sDDFMAC {':'.join(f'{n:02x}' for n in self.mac)}>"
 
     def __eq__(self, other: object) -> bool:
-        if type(other) != sDDFMAC:
-            return False
+        if not isinstance(other, sDDFMAC):
+            return NotImplemented
         return self.mac == other.mac
 
 
@@ -375,7 +368,7 @@ class sDDFEthernet(sDDFDriverClass):
                     "rx_conn": self.virt_port["rx"],
                     "tx_conn": self.virt_port["tx"],
                     "tx_data_map": self.virt_port["tx_data"],
-                    "mac_addr": sDDFMAC([0, 0, 0, 0, 0, 0]),
+                    "mac_addr": sDDFMAC("00:00:00:00:00:00"),
                     "acl": 0,
                 }
             )
@@ -632,12 +625,10 @@ class sDDFEthernet(sDDFDriverClass):
 
     # ### MAC address helpers ###
     def _random_mac(self) -> sDDFMAC:
-        mac = [secrets.randbits(8) for _ in range(6)]
-        # Set the locally administered bit.
-        mac[0] |= 1 << 1
-        # Ensure it is an individual (unicast) address.
-        mac[0] &= 0b11111110
-        return sDDFMAC(mac)
+        # Make first locally administered + mask out 0'th bit for unicast
+        b0 = (secrets.randbits(8) | 0x02) & 0xFE
+        rest = [secrets.randbits(8) for _ in range(5)]
+        return sDDFMAC(":".join(f"{b:02x}" for b in [b0, *rest]))
 
     def _generate_mac_addrs(self):
         for info in self.client_info:
