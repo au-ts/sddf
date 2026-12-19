@@ -10,7 +10,11 @@ from .driver_manifest import (
 )
 from .i2c import sDDFI2C
 from .net import sDDFEthernet
-from .sddf import sDDFDriverClass
+from .sddf import (
+    sDDFDriverClass,
+    RegionResourceFactory,
+    DeviceRegionResourceFactory,
+)
 from .serial import sDDFSerial
 from .timer import sDDFTimer
 from .ipstacks import sDDFLWIP
