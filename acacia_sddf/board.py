@@ -19,6 +19,8 @@ class Board:
     # Driver mappings -> (compatible, preferred_node) tuples
     serial: DriverDouble = DriverDouble(None, None)
     ethernet: DriverDouble = DriverDouble(None, None)
+    ethernet1: DriverDouble = DriverDouble(None, None)
+    ethernet2: DriverDouble = DriverDouble(None, None)
     timer: DriverDouble = DriverDouble(None, None)
     i2c: DriverDouble = DriverDouble(None, None)
     blk: DriverDouble = DriverDouble(None, None)
@@ -73,6 +75,9 @@ BOARDS: list[Board] = [
         ethernet=DriverDouble(
             "nxp,imx8mp-dwmac-eqos", "soc@0/bus@30800000/ethernet@30bf0000"
         ),
+        ethernet1=DriverDouble(
+            "fsl,imx8mq-fec", "soc@0/bus@30800000/ethernet@30be0000"
+        )
     ),
     Board(
         name="imx8mq_evk",
@@ -127,7 +132,9 @@ BOARDS: list[Board] = [
         serial=DriverDouble("arm,pl011", "pl011@9000000"),
         timer=DriverDouble("arm,armv8-timer", "timer"),
         blk=DriverDouble("virtio,mmio", "virtio_mmio@a000200"),
-        ethernet=DriverDouble("virtio,mmio", "virtio_mmio@a000000"),
+        ethernet=DriverDouble("virtio,mmio", "virtio_mmio@a003e00"),
+        ethernet1=DriverDouble("virtio,mmio", "virtio_mmio@a003c00"),
+        ethernet2=DriverDouble("virtio,mmio", "virtio_mmio@a003a00"),
         i2c=None,
     ),
     Board(

@@ -107,6 +107,7 @@ class sDDFEthernet(sDDFDriverClass):
         virt_tx_elf: str = "network_virt_tx.elf",
         virt_rx_elf: str = "network_virt_rx.elf",
         driver_elf: str = "eth_driver.elf",
+        ethernet_number: int = 0,
         # TODO: add automated vswitch handling?
         vswitch: Optional[ProtectionDomain] = None,
     ):
@@ -118,6 +119,7 @@ class sDDFEthernet(sDDFDriverClass):
         self.rx_buffers = rx_buffers
         self.rx_dma_mr = rx_dma_mr
         self.vswitch = vswitch
+        self.ethernet_number = ethernet_number
 
         if rx_dma_mr is not None:
             if not rx_dma_mr.physical:
@@ -133,7 +135,7 @@ class sDDFEthernet(sDDFDriverClass):
 
         driver = ProtectionDomain(
             sdf,
-            "ethernet_driver",
+            "ethernet_driver" + str(self.ethernet_number),
             driver_elf,
             scheduling=SchedulingProperties(driver_prio, budget=100, period=400),
             cpu=self.cpu,
@@ -188,14 +190,14 @@ class sDDFEthernet(sDDFDriverClass):
     ):
         self.virt_tx = ProtectionDomain(
             self.sdf,
-            "net_virt_tx",
+            "net_virt_tx" + str(self.ethernet_number),
             virt_tx_elf,
             scheduling=SchedulingProperties(virt_tx_prio, budget=20000),
             cpu=self.cpu,
         )
         self.virt_rx = ProtectionDomain(
             self.sdf,
-            "net_virt_rx",
+            "net_virt_rx" + str(self.ethernet_number),
             virt_rx_elf,
             scheduling=SchedulingProperties(virt_rx_prio),
             cpu=self.cpu,
@@ -954,11 +956,14 @@ class sDDFEthernet(sDDFDriverClass):
             "tx_data": tx_data,
             "mac_addr": mac_addr.as_config_struct(),
         }
+        section_name = "net_client_config"
+        if client_pd.name == "icmp_module":
+            section_name += str(self.ethernet_number)
         return ConfigStruct(
             fields,
             "net_client_config_t",
             pd=client_pd,
-            section_name="net_client_config",
+            section_name=section_name,
         )
 
     # ### misc helpers ###
