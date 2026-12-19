@@ -120,7 +120,7 @@ class sDDFEthernet(sDDFDriverClass):
         self.vswitch = vswitch
 
         if rx_dma_mr is not None:
-            if rx_dma_mr.paddr is None:
+            if not rx_dma_mr.physical:
                 raise SubsystemBuildError("rx dma region must have a physical address!")
             if not is_pow_2(rx_buffers):
                 raise SubsystemBuildError(
