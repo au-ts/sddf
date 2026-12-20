@@ -431,7 +431,8 @@ class sDDFEthernet(sDDFDriverClass):
             )
 
         # The Rx virtualiser maps the DMA region read-only for its data region.
-        self.virt_rx_data_map = self.virt_rx.create_automap(self.rx_dma_mr, "r")
+        # LONG TODO: Better work around needed
+        self.virt_rx_data_map = self.virt_rx.create_automap(self.rx_dma_mr, "rw")
 
         # Reference-count metadata region for the Rx virtualiser.
         meta_size = self.sdf.arch.roundup_to_page(self.rx_buffers)
