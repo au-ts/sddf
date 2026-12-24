@@ -58,7 +58,7 @@ static inline uint64_t get_ticks_in_ns(void)
     if (value_h2 != value_h1) {
         value_l = timestamp_timer->current_value0;
     }
-    uint64_t ticks = ((uint64_t)value_h2 << 32) | value_l;
+    uint64_t ticks = UINT64_MAX - (((uint64_t)value_h2 << 32) | value_l);
 
     return ticks_to_ns(ticks, RK3568_TIMER_FREQUENCY);
 }
